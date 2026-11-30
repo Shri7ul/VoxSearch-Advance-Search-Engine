@@ -47,6 +47,34 @@ and the `t=` value (floor of the card's start seconds).
   exclude longer videos.
 - Clearing filters restores all results.
 
+## M5a grouped video cards
+
+The UI now sends `mode="dense"`, `group_by="video"` and
+`max_moments_per_video=3`, so the page renders **one card per video** instead of
+one card per chunk.
+
+Expected video order (the eight smoke queries above):
+
+1. backpropagation → `DEMOvid0001`
+2. attention → `DEMOvid0002`
+3. CNN → `DEMOvid0003`
+4. sourdough → `DEMOvid0004`
+5. bike tube → `DEMOvid0005`
+6. budgeting → `DEMOvid0006`
+7. Bengali → `DEMOvid0007`
+8. Roman Empire → no relevant demo content (empty state text should read
+   `No matching moments found.`)
+
+Each video card must show: rank, title, channel title, rounded duration,
+`Best match NN.N%`, a thumbnail image, and up to three moments. Because the
+`DEMO*` ids are synthetic, the thumbnail request will fail and the UI hides the
+broken image (placeholder behavior) — this is expected, not a CORS error.
+
+Each moment must show `Open at m:ss` linking to
+`https://www.youtube.com/watch?v=<id>&t=<floor(start seconds)>s` with
+`target="_blank"` and `rel="noopener noreferrer"`, a `NN.N%` score, and a snippet
+of at most 300 characters. Text must be rendered as plain text, never as HTML.
+
 ## If something goes wrong
 
 - **CORS error in console:** confirm the API printed
