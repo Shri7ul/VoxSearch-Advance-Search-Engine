@@ -38,7 +38,8 @@ GOAL07_REVISION = "fe7b2b8e5323"
 CORRECTIVE_REVISION = "b5d2e8a14c7f"
 GOAL12_REVISION = "a7c2e9f4b1d8"
 GOAL16_REVISION = "c9d4f1a6b2e3"  # Goal 16 is now the single head
-PHASE1_REVISION = "d1f4a7b9c2e5"  # Phase 1 is now the single head
+PHASE1_REVISION = "d1f4a7b9c2e5"  # Phase 1 is now the parent of the M1 index revision
+M1_REVISION = "e6f1a2b3c4d5"
 CORRECTIVE_FILENAME = (
     f"{CORRECTIVE_REVISION}_add_original_text_to_transcript_segments.py"
 )
@@ -87,8 +88,8 @@ def test_single_head_and_linear_history() -> None:
     script = ScriptDirectory.from_config(cfg)
 
     # Goal 16 is the single head; the corrective / Goal 12 revisions are no
-    # longer heads. The linear chain now has five approved revisions.
-    assert script.get_heads() == [PHASE1_REVISION]
+    # longer heads. The linear chain now has seven approved revisions.
+    assert script.get_heads() == [M1_REVISION]
     assert script.get_revision(CORRECTIVE_REVISION).down_revision == GOAL07_REVISION
     assert script.get_revision(CORRECTIVE_REVISION).is_head is False
     assert script.get_revision(GOAL12_REVISION).down_revision == CORRECTIVE_REVISION
@@ -96,10 +97,12 @@ def test_single_head_and_linear_history() -> None:
     assert script.get_revision(GOAL16_REVISION).down_revision == GOAL12_REVISION
     assert script.get_revision(GOAL16_REVISION).is_head is False
     assert script.get_revision(PHASE1_REVISION).down_revision == GOAL16_REVISION
-    assert script.get_revision(PHASE1_REVISION).is_head is True
+    assert script.get_revision(PHASE1_REVISION).is_head is False
+    assert script.get_revision(M1_REVISION).down_revision == PHASE1_REVISION
+    assert script.get_revision(M1_REVISION).is_head is True
     assert [r.revision for r in script.walk_revisions()] == [
-        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION, CORRECTIVE_REVISION,
-        GOAL07_REVISION, GOAL06_REVISION,
+        M1_REVISION, PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
+        CORRECTIVE_REVISION, GOAL07_REVISION, GOAL06_REVISION,
     ]
 
 

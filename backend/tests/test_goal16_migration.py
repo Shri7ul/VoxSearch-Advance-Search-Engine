@@ -50,6 +50,7 @@ GOAL09_CORRECTIVE_REVISION = "b5d2e8a14c7f"
 GOAL12_REVISION = "a7c2e9f4b1d8"
 GOAL16_REVISION = "c9d4f1a6b2e3"
 PHASE1_REVISION = "d1f4a7b9c2e5"
+M1_REVISION = "e6f1a2b3c4d5"
 GOAL16_FILENAME = f"{GOAL16_REVISION}_goal16_video_chunks.py"
 
 MODEL_MIGRATION_CONSTANTS = (
@@ -120,19 +121,21 @@ def test_revision_identity() -> None:
     assert callable(m.downgrade)
 
 
-def test_single_head_and_five_revision_linear_history() -> None:
+def test_single_head_and_seven_revision_linear_history() -> None:
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
     script = ScriptDirectory.from_config(cfg)
 
-    assert script.get_heads() == [PHASE1_REVISION]
+    assert script.get_heads() == [M1_REVISION]
     assert script.get_revision(GOAL16_REVISION).down_revision == GOAL12_REVISION
     assert script.get_revision(GOAL16_REVISION).is_head is False
     assert script.get_revision(GOAL12_REVISION).is_head is False
     assert script.get_revision(PHASE1_REVISION).down_revision == GOAL16_REVISION
-    assert script.get_revision(PHASE1_REVISION).is_head is True
+    assert script.get_revision(PHASE1_REVISION).is_head is False
+    assert script.get_revision(M1_REVISION).down_revision == PHASE1_REVISION
+    assert script.get_revision(M1_REVISION).is_head is True
     assert [r.revision for r in script.walk_revisions()] == [
-        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
+        M1_REVISION, PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
         GOAL09_CORRECTIVE_REVISION, GOAL07_REVISION, GOAL06_REVISION,
     ]
 

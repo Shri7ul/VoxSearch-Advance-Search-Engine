@@ -63,6 +63,7 @@ GOAL09_CORRECTIVE_REVISION = "b5d2e8a14c7f"
 GOAL12_REVISION = "a7c2e9f4b1d8"
 GOAL16_REVISION = "c9d4f1a6b2e3"
 PHASE1_REVISION = "d1f4a7b9c2e5"
+M1_REVISION = "e6f1a2b3c4d5"
 GOAL07_FILENAME = f"{GOAL07_REVISION}_enforce_transcript_ownership_integrity.py"
 
 # Exact names verified live against pg_constraint before the migration was
@@ -430,7 +431,7 @@ def test_migration_revision_discovery() -> None:
     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
     script = ScriptDirectory.from_config(cfg)
 
-    assert script.get_heads() == [PHASE1_REVISION]  # exactly one head (Phase 1)
+    assert script.get_heads() == [M1_REVISION]  # exactly one head (M1 indexes)
 
     rev = script.get_revision(GOAL07_REVISION)
     assert rev is not None
@@ -455,10 +456,15 @@ def test_migration_revision_discovery() -> None:
     phase1 = script.get_revision(PHASE1_REVISION)
     assert phase1 is not None
     assert phase1.down_revision == GOAL16_REVISION
-    assert phase1.is_head is True
+    assert phase1.is_head is False
+
+    m1 = script.get_revision(M1_REVISION)
+    assert m1 is not None
+    assert m1.down_revision == PHASE1_REVISION
+    assert m1.is_head is True
 
     assert [r.revision for r in script.walk_revisions()] == [
-        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
+        M1_REVISION, PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
         GOAL09_CORRECTIVE_REVISION, GOAL07_REVISION, GOAL06_REVISION,
     ]
 

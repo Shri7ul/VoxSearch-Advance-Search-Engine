@@ -53,7 +53,8 @@ GOAL09_CORRECTIVE_REVISION = "b5d2e8a14c7f"  # Goal 09 corrective: original_text
 GOAL12_REVISION = "a7c2e9f4b1d8"  # Goal 12: word-alignment tables
 GOAL16_REVISION = "c9d4f1a6b2e3"  # Goal 16: video_chunks + vector(1024)
 PHASE1_REVISION = "d1f4a7b9c2e5"  # Phase 1: encrypted OAuth credentials
-HEAD_REVISION = PHASE1_REVISION
+M1_REVISION = "e6f1a2b3c4d5"  # M1: HNSW + FTS GIN indexes
+HEAD_REVISION = M1_REVISION
 
 
 def tbl(name: str):
@@ -377,7 +378,7 @@ def test_migration_revision_discovery() -> None:
     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
     script = ScriptDirectory.from_config(cfg)
 
-    # Exactly one head (the Goal 16 video_chunks migration).
+    # Exactly one head (the M1 index migration).
     assert script.get_heads() == [HEAD_REVISION]
 
     goal06 = script.get_revision(REVISION_ID)
@@ -408,10 +409,15 @@ def test_migration_revision_discovery() -> None:
     phase1 = script.get_revision(PHASE1_REVISION)
     assert phase1 is not None
     assert phase1.down_revision == GOAL16_REVISION
-    assert phase1.is_head is True
+    assert phase1.is_head is False
+
+    m1 = script.get_revision(M1_REVISION)
+    assert m1 is not None
+    assert m1.down_revision == PHASE1_REVISION
+    assert m1.is_head is True
 
     assert [r.revision for r in script.walk_revisions()] == [
-        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
+        M1_REVISION, PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
         GOAL09_CORRECTIVE_REVISION, GOAL07_REVISION, REVISION_ID,
     ]
 

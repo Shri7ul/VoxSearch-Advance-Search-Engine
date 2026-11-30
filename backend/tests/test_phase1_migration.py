@@ -29,6 +29,7 @@ from app.db.models import (
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 VERSIONS_DIR = BACKEND_DIR / "migrations" / "versions"
 PHASE1_REVISION = "d1f4a7b9c2e5"
+M1_REVISION = "e6f1a2b3c4d5"
 GOAL16_REVISION = "c9d4f1a6b2e3"
 PHASE1_FILENAME = f"{PHASE1_REVISION}_phase1_youtube_oauth_credentials.py"
 
@@ -99,13 +100,15 @@ def test_revision_identity() -> None:
     assert callable(module.downgrade)
 
 
-def test_phase1_is_the_single_head() -> None:
+def test_m1_is_the_single_head_after_phase1() -> None:
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == [PHASE1_REVISION]
+    assert script.get_heads() == [M1_REVISION]
     assert script.get_revision(PHASE1_REVISION).down_revision == GOAL16_REVISION
-    assert script.get_revision(PHASE1_REVISION).is_head is True
+    assert script.get_revision(PHASE1_REVISION).is_head is False
+    assert script.get_revision(M1_REVISION).down_revision == PHASE1_REVISION
+    assert script.get_revision(M1_REVISION).is_head is True
     assert script.get_revision(GOAL16_REVISION).is_head is False
 
 
