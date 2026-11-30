@@ -642,6 +642,31 @@ def _ref(item: AlignedSentence, index: int, role: str, words: int) -> ChunkSente
     )
 
 
+def _join_sentence_texts(refs: Sequence[ChunkSentence]) -> str:
+    """Concatenate sentence text with exactly one space at cue boundaries."""
+    out: list[str] = []
+    for ref in refs:
+        piece = ref.text
+        if not out or not piece:
+            out.append(piece)
+            continue
+        left_space = out[-1][-1:].isspace()
+        right_space = piece[0].isspace()
+        if not left_space and not right_space:
+            out.append(" ")
+        elif left_space and right_space:
+            # Two boundary whitespaces would become a double space: collapse
+            # them to one without rewriting any intra-sentence whitespace.
+            while out and out[-1][-1:].isspace():
+                out[-1] = out[-1].rstrip()
+                if not out[-1]:
+                    out.pop()
+            out.append(" ")
+            piece = piece.lstrip()
+        out.append(piece)
+    return "".join(out)
+
+
 # --- Public entry point -------------------------------------------------------
 
 
@@ -738,7 +763,11 @@ def chunk_sentences(
             ref = items[k].sentence.source_segment_ref
             if ref not in refs:
                 refs.append(ref)
-        text = "".join(r.text for r in sentence_refs)
+        # Sentence spans TILE one source segment, but production chunks may
+        # combine sentences from independent caption cues which do NOT share
+        # that tiling. Insert one boundary space only when neither side already
+        # has whitespace, without rewriting sentence text or Bengali spacing.
+        text = _join_sentence_texts(sentence_refs)
         total_words = sum(ref.word_count for ref in sentence_refs)
         combined_diags = tuple(dict.fromkeys(diags + pending_overlap_diags))
 

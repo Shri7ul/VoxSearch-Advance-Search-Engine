@@ -34,7 +34,7 @@ Batch normalization can make convolutional networks easier to optimize in practi
 Data augmentation creates transformed copies of images to improve generalization.
 
 00:01:03.600 --> 00:01:09.600
- receptive fields grow with depth because each layer sees a larger region of the original image.
+Receptive fields grow with depth because each layer sees a larger region of the original image.
 
 00:01:10.100 --> 00:01:14.900
 Dilation expands the receptive field without adding parameters or discarding resolution.
@@ -58,7 +58,7 @@ Image preprocessing normalizes pixel values so training is not dominated by brig
 Object detection extends convolutional features with bounding box and class prediction heads.
 
 00:01:49.700 --> 00:01:54.900
- visualizing feature maps helps practitioners understand which patterns a layer responds to strongly.
+Visualizing feature maps helps practitioners understand which patterns a layer responds to strongly.
 
 00:01:55.400 --> 00:02:01.400
 Next, A convolutional neural network applies small learned filters across an input image in a sliding fashion.
@@ -94,7 +94,7 @@ Next, Batch normalization can make convolutional networks easier to optimize in 
 Next, Data augmentation creates transformed copies of images to improve generalization.
 
 00:03:01.800 --> 00:03:07.800
-Next,  receptive fields grow with depth because each layer sees a larger region of the original image.
+Next, receptive fields grow with depth because each layer sees a larger region of the original image.
 
 00:03:08.300 --> 00:03:13.300
 Next, Dilation expands the receptive field without adding parameters or discarding resolution.
@@ -118,7 +118,7 @@ Next, Image preprocessing normalizes pixel values so training is not dominated b
 Next, Object detection extends convolutional features with bounding box and class prediction heads.
 
 00:03:49.500 --> 00:03:55.000
-Next,  visualizing feature maps helps practitioners understand which patterns a layer responds to strongly.
+Next, visualizing feature maps helps practitioners understand which patterns a layer responds to strongly.
 
 00:03:55.500 --> 00:04:01.500
 Also, A convolutional neural network applies small learned filters across an input image in a sliding fashion.
@@ -154,7 +154,7 @@ Also, Batch normalization can make convolutional networks easier to optimize in 
 Also, Data augmentation creates transformed copies of images to improve generalization.
 
 00:05:01.900 --> 00:05:07.900
-Also,  receptive fields grow with depth because each layer sees a larger region of the original image.
+Also, receptive fields grow with depth because each layer sees a larger region of the original image.
 
 00:05:08.400 --> 00:05:13.400
 Also, Dilation expands the receptive field without adding parameters or discarding resolution.
