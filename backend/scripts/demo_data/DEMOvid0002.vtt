@@ -1,0 +1,164 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.800
+A transformer replaces recurrence with attention, allowing every token to inspect every other token directly.
+
+00:00:06.300 --> 00:00:12.300
+Scaled dot product attention computes similarity scores between queries and keys for each pair of tokens.
+
+00:00:12.800 --> 00:00:18.300
+The softmax operation converts those raw similarity scores into a distribution of attention weights.
+
+00:00:18.800 --> 00:00:24.300
+Values are combined according to the attention weights to produce a context aware representation.
+
+00:00:24.800 --> 00:00:30.000
+Multi head attention runs several attention computations in parallel with different learned projections.
+
+00:00:30.500 --> 00:00:36.000
+Each attention head can specialize in a different relationship such as syntax or coreference.
+
+00:00:36.500 --> 00:00:42.000
+Positional encodings inject order information because attention by itself treats tokens as a set.
+
+00:00:42.500 --> 00:00:48.000
+Layer normalization stabilizes training by re centering and re scaling activations within one layer.
+
+00:00:48.500 --> 00:00:53.500
+Residual connections let gradients flow directly through deep stacks of transformer blocks.
+
+00:00:54.000 --> 00:00:59.000
+Feed forward networks apply a nonlinear transformation independently to each token representation.
+
+00:00:59.500 --> 00:01:05.500
+A language model predicts the next token from the hidden state produced by the final transformer layer.
+
+00:01:06.000 --> 00:01:11.500
+Bidirectional encoders read the entire input at once and are useful for understanding tasks.
+
+00:01:12.000 --> 00:01:17.500
+Decoder only models mask future tokens so that predictions depend only on earlier context.
+
+00:01:18.000 --> 00:01:23.500
+Self attention means queries, keys and values all come from the same input sequence.
+
+00:01:24.000 --> 00:01:29.000
+Cross attention lets a decoder consult representations from a separate encoder sequence.
+
+00:01:29.500 --> 00:01:35.300
+Attention weights are informative but they are not always a complete explanation of model behavior.
+
+00:01:35.800 --> 00:01:41.600
+The context length limits how many tokens the model can consider in one forward pass.
+
+00:01:42.100 --> 00:01:48.100
+Pre training on broad text gives the model general patterns that fine tuning can adapt to a task.
+
+00:01:48.600 --> 00:01:53.800
+Tokenization splits text into subword units before the transformer ever sees numerical vectors.
+
+00:01:54.300 --> 00:02:00.100
+Efficient attention variants reduce the quadratic cost of comparing every token with every other token.
+
+00:02:00.600 --> 00:02:06.600
+Next, A transformer replaces recurrence with attention, allowing every token to inspect every other token directly.
+
+00:02:07.100 --> 00:02:13.100
+Next, Scaled dot product attention computes similarity scores between queries and keys for each pair of tokens.
+
+00:02:13.600 --> 00:02:19.400
+Next, The softmax operation converts those raw similarity scores into a distribution of attention weights.
+
+00:02:19.900 --> 00:02:25.700
+Next, Values are combined according to the attention weights to produce a context aware representation.
+
+00:02:26.200 --> 00:02:31.700
+Next, Multi head attention runs several attention computations in parallel with different learned projections.
+
+00:02:32.200 --> 00:02:38.000
+Next, Each attention head can specialize in a different relationship such as syntax or coreference.
+
+00:02:38.500 --> 00:02:44.300
+Next, Positional encodings inject order information because attention by itself treats tokens as a set.
+
+00:02:44.800 --> 00:02:50.600
+Next, Layer normalization stabilizes training by re centering and re scaling activations within one layer.
+
+00:02:51.100 --> 00:02:56.300
+Next, Residual connections let gradients flow directly through deep stacks of transformer blocks.
+
+00:02:56.800 --> 00:03:02.000
+Next, Feed forward networks apply a nonlinear transformation independently to each token representation.
+
+00:03:02.500 --> 00:03:08.500
+Next, A language model predicts the next token from the hidden state produced by the final transformer layer.
+
+00:03:09.000 --> 00:03:14.800
+Next, Bidirectional encoders read the entire input at once and are useful for understanding tasks.
+
+00:03:15.300 --> 00:03:21.100
+Next, Decoder only models mask future tokens so that predictions depend only on earlier context.
+
+00:03:21.600 --> 00:03:27.400
+Next, Self attention means queries, keys and values all come from the same input sequence.
+
+00:03:27.900 --> 00:03:33.100
+Next, Cross attention lets a decoder consult representations from a separate encoder sequence.
+
+00:03:33.600 --> 00:03:39.600
+Next, Attention weights are informative but they are not always a complete explanation of model behavior.
+
+00:03:40.100 --> 00:03:46.100
+Next, The context length limits how many tokens the model can consider in one forward pass.
+
+00:03:46.600 --> 00:03:52.600
+Next, Pre training on broad text gives the model general patterns that fine tuning can adapt to a task.
+
+00:03:53.100 --> 00:03:58.600
+Next, Tokenization splits text into subword units before the transformer ever sees numerical vectors.
+
+00:03:59.100 --> 00:04:05.100
+Next, Efficient attention variants reduce the quadratic cost of comparing every token with every other token.
+
+00:04:05.600 --> 00:04:11.600
+Also, A transformer replaces recurrence with attention, allowing every token to inspect every other token directly.
+
+00:04:12.100 --> 00:04:18.100
+Also, Scaled dot product attention computes similarity scores between queries and keys for each pair of tokens.
+
+00:04:18.600 --> 00:04:24.400
+Also, The softmax operation converts those raw similarity scores into a distribution of attention weights.
+
+00:04:24.900 --> 00:04:30.700
+Also, Values are combined according to the attention weights to produce a context aware representation.
+
+00:04:31.200 --> 00:04:36.700
+Also, Multi head attention runs several attention computations in parallel with different learned projections.
+
+00:04:37.200 --> 00:04:43.000
+Also, Each attention head can specialize in a different relationship such as syntax or coreference.
+
+00:04:43.500 --> 00:04:49.300
+Also, Positional encodings inject order information because attention by itself treats tokens as a set.
+
+00:04:49.800 --> 00:04:55.600
+Also, Layer normalization stabilizes training by re centering and re scaling activations within one layer.
+
+00:04:56.100 --> 00:05:01.300
+Also, Residual connections let gradients flow directly through deep stacks of transformer blocks.
+
+00:05:01.800 --> 00:05:07.000
+Also, Feed forward networks apply a nonlinear transformation independently to each token representation.
+
+00:05:07.500 --> 00:05:13.500
+Also, A language model predicts the next token from the hidden state produced by the final transformer layer.
+
+00:05:14.000 --> 00:05:19.800
+Also, Bidirectional encoders read the entire input at once and are useful for understanding tasks.
+
+00:05:20.300 --> 00:05:26.100
+Also, Decoder only models mask future tokens so that predictions depend only on earlier context.
+
+00:05:26.600 --> 00:05:32.400
+Also, Self attention means queries, keys and values all come from the same input sequence.
+

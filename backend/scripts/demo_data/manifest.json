@@ -1,0 +1,93 @@
+[
+  {
+    "file": "scripts/demo_data/DEMOvid0001.vtt",
+    "video_id": "DEMOvid0001",
+    "title": "DEMO: Backpropagation and Gradient Descent",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 331,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0002.vtt",
+    "video_id": "DEMOvid0002",
+    "title": "DEMO: Transformers and Attention",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 334,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0003.vtt",
+    "video_id": "DEMOvid0003",
+    "title": "DEMO: Convolutional Neural Networks",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 351,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0004.vtt",
+    "video_id": "DEMOvid0004",
+    "title": "DEMO: Sourdough Bread Baking",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 343,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0005.vtt",
+    "video_id": "DEMOvid0005",
+    "title": "DEMO: Repairing a Flat Bicycle Tire",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 345,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0006.vtt",
+    "video_id": "DEMOvid0006",
+    "title": "DEMO: Personal Budgeting Basics",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 358,
+    "language": "en",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  },
+  {
+    "file": "scripts/demo_data/DEMOvid0007.vtt",
+    "video_id": "DEMOvid0007",
+    "title": "DEMO: Neural Network Basics in Bengali",
+    "channel_id": "DEMOchan001",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 134,
+    "language": "bn",
+    "rights": {
+      "authorization_type": "creator_permission",
+      "authorization_reference": "synthetic-demo-original-text"
+    }
+  }
+]
