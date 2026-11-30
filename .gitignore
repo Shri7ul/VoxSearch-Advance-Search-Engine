@@ -322,3 +322,6 @@ datasets/
 docker-compose.override.yml
 docker-compose.*.local.yml
 .docker/
+
+# --- Local agent/tool configuration (not part of the project) ---
+opencode.json
