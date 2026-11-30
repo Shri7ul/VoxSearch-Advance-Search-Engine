@@ -25,7 +25,7 @@ rollback, or DDL. The injected session is owned and closed by ``get_db``.
 """
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -40,13 +40,15 @@ from pydantic import (
 )
 from sqlalchemy.orm import Session
 
-from app.api.schemas import SearchHit, SearchResponse
+from app.api.schemas import SearchHit, SearchResponse, VideoGroup
 from app.db.session import get_db
 from app.embeddings.contracts import DENSE_DIMENSION, EmbeddingError, InvalidEmbeddingInputError
 from app.embeddings.query import QueryEmbeddingService
 from app.repositories.video_chunks import DEFAULT_TOP_K
 from app.services.retrieval import VectorRetrievalService
 from app.services.video_chunks import SearchError, VideoChunkSearchService
+from app.services.search_orchestration import SearchOrchestrator
+from app.services.grouped_search import group_hits
 
 router = APIRouter(tags=["search"])
 
@@ -75,6 +77,11 @@ class SearchRequest(BaseModel):
     # Goal 33 refinement filters, backed by existing schema columns.
     language: StrictStr | None = Field(default=None, max_length=16)
     max_duration_seconds: StrictInt | None = Field(default=None, ge=1, le=86400)
+    # M5a: additive, opt-in behavior. Defaults preserve the M4 contract.
+    mode: Literal["dense", "hybrid"] = "dense"
+    group_by: Literal["none", "video"] = "none"
+    max_moments_per_video: StrictInt = Field(default=3, ge=1, le=5)
+    min_dense_score: StrictFloat | None = Field(default=None, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
     def _exactly_one_query_source(self) -> "SearchRequest":
@@ -109,6 +116,7 @@ def get_vector_retrieval_service(
 @router.post(
     "/search",
     response_model=SearchResponse,
+    response_model_exclude_unset=True,
     status_code=status.HTTP_200_OK,
     summary="Search transcript chunks by cosine similarity",
 )
@@ -117,6 +125,8 @@ def search(
     retrieval: Annotated[
         VectorRetrievalService, Depends(get_vector_retrieval_service)
     ],
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
 ) -> SearchResponse:
     """Return the top-k chunks nearest the request's query vector.
 
@@ -126,17 +136,48 @@ def search(
     Unexpected failures propagate so FastAPI returns 500; they are never
     converted into a successful empty result.
     """
+    groups: list[VideoGroup] | None = None
+    results_models: list[SearchHit] = []
     try:
-        results = retrieval.retrieve(
-            query=payload.query,
-            query_vector=payload.query_vector,
-            top_k=payload.top_k,
-            video_id=payload.video_id,
-            transcript_asset_id=payload.transcript_asset_id,
-            model_id=payload.model_id,
-            language=payload.language,
-            max_duration_seconds=payload.max_duration_seconds,
-        )
+        if payload.mode == "hybrid" or payload.group_by == "video":
+            embedder = getattr(request.app.state, "query_embedder", None)
+            if embedder is None:
+                embedder = QueryEmbeddingService()
+            orchestrator = SearchOrchestrator(session, embedder)
+            hits = orchestrator.search(
+                payload.query or "",
+                top_k=payload.top_k,
+                mode=payload.mode,
+                video_id=payload.video_id,
+                transcript_asset_id=payload.transcript_asset_id,
+                model_id=payload.model_id,
+                language=payload.language,
+                max_duration_seconds=payload.max_duration_seconds,
+            )
+            results_models = [SearchHit.model_validate(hit) for hit in hits]
+            if payload.group_by == "video":
+                grouped = group_hits(
+                    session,
+                    hits,
+                    top_k=payload.top_k,
+                    max_moments_per_video=payload.max_moments_per_video,
+                    min_dense_score=payload.min_dense_score,
+                )
+                groups = [VideoGroup.model_validate(group) for group in grouped]
+        else:
+            results_models = [
+                SearchHit.model_validate(chunk)
+                for chunk in retrieval.retrieve(
+                    query=payload.query,
+                    query_vector=payload.query_vector,
+                    top_k=payload.top_k,
+                    video_id=payload.video_id,
+                    transcript_asset_id=payload.transcript_asset_id,
+                    model_id=payload.model_id,
+                    language=payload.language,
+                    max_duration_seconds=payload.max_duration_seconds,
+                )
+            ]
     except InvalidEmbeddingInputError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
@@ -151,12 +192,17 @@ def search(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
 
-    return SearchResponse(
+    response = SearchResponse(
         query=payload.query,
         top_k=payload.top_k,
-        count=len(results),
-        results=[SearchHit.model_validate(result) for result in results],
+        count=len(results_models),
+        results=results_models,
     )
+    if groups is not None:
+        response.groups = groups
+        # Mark the additive field set so response_model_exclude_unset keeps it.
+        response.__pydantic_fields_set__.add("groups")
+    return response
 
 
 __all__ = [

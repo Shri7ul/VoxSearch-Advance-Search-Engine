@@ -69,6 +69,35 @@ class SearchHit(BaseModel):
         return self
 
 
+class VideoMoment(BaseModel):
+    """One non-overlapping timestamped moment inside a grouped video result."""
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    chunk_id: UUID
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(ge=0)
+    jump_url: str
+    snippet: str
+    dense_score: float
+    fusion_score: float
+
+
+class VideoGroup(BaseModel):
+    """Additive, UI-facing video-level result. No internal UUIDs or diagnostics."""
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    youtube_video_id: str
+    title: str
+    channel_title: str
+    duration_seconds: int
+    language: str
+    thumbnail_url: str
+    best_score: float
+    moments: list[VideoMoment]
+
+
 class SearchResponse(BaseModel):
     """Structured JSON envelope returned by ``POST /search``."""
 
@@ -84,6 +113,9 @@ class SearchResponse(BaseModel):
     results: list[SearchHit] = Field(
         description="Ranked chunks; ordered by distance, chunk_index, id"
     )
+    groups: list[VideoGroup] | None = Field(
+        default=None, description="Video-level grouped results when requested"
+    )
 
     @model_validator(mode="after")
     def _envelope_is_consistent(self) -> "SearchResponse":
@@ -94,4 +126,4 @@ class SearchResponse(BaseModel):
         return self
 
 
-__all__ = ["SearchHit", "SearchResponse"]
+__all__ = ["SearchHit", "SearchResponse", "VideoGroup", "VideoMoment"]

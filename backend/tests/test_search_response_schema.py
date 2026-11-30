@@ -125,7 +125,8 @@ def test_response_envelope_is_structured_and_consistent() -> None:
         query="what was said?", top_k=10, count=1, results=[hit]
     )
     payload = json.loads(response.model_dump_json())
-    assert set(payload) == {"query", "top_k", "count", "results"}
+    assert set(payload) <= {"query", "top_k", "count", "results", "groups"}
+    assert {"query", "top_k", "count", "results"}.issubset(payload)
     assert payload["query"] == "what was said?"
     assert payload["top_k"] == 10
     assert payload["count"] == 1
@@ -175,7 +176,7 @@ def test_openapi_documents_structured_response(client: TestClient) -> None:
     name = ref.rsplit("/", 1)[-1]
     schema = spec["components"]["schemas"][name]
     assert set(schema["required"]) == {"top_k", "count", "results"}
-    assert set(schema["properties"]) == {"query", "top_k", "count", "results"}
+    assert {"query", "top_k", "count", "results"}.issubset(schema["properties"])
     assert "description" in schema["properties"]["count"]
     assert "description" in schema["properties"]["results"]
 
