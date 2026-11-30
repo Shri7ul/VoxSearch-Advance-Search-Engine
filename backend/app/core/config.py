@@ -86,6 +86,25 @@ class Settings(BaseSettings):
     retry_base_delay_seconds: float = 1.0
     retry_max_delay_seconds: float = 30.0
 
+    # M5a: bounded database waits. Applied to psycopg connect args and a
+    # per-statement timeout so an outage surfaces quickly as a clean 503.
+    db_connect_timeout_seconds: float = 5.0
+    db_statement_timeout_ms: int = 15000
+
+    @field_validator("db_connect_timeout_seconds")
+    @classmethod
+    def _validate_connect_timeout(cls, value: float) -> float:
+        if not 1.0 <= value <= 60.0:
+            raise ValueError("DB_CONNECT_TIMEOUT_SECONDS must be between 1 and 60")
+        return value
+
+    @field_validator("db_statement_timeout_ms")
+    @classmethod
+    def _validate_statement_timeout(cls, value: int) -> int:
+        if isinstance(value, bool) or not 100 <= value <= 3600000:
+            raise ValueError("DB_STATEMENT_TIMEOUT_MS must be between 100 and 3600000")
+        return value
+
     # M2b: isolated embedding worker. The persistent mode keeps ONE process
     # alive (model loaded once); oneshot preserves the original per-call path.
     embedding_worker_mode: str = "persistent"

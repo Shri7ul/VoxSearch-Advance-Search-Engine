@@ -66,8 +66,13 @@ def get_engine() -> Engine:
     does NOT open a connection — that happens on first use. The URL/credentials
     are never logged or echoed (``echo`` stays off).
     """
-    url = _psycopg_url(database_url(get_settings()))
-    return create_engine(url, pool_pre_ping=True)
+    settings = get_settings()
+    url = _psycopg_url(database_url(settings))
+    connect_args = {
+        "connect_timeout": int(settings.db_connect_timeout_seconds),
+        "options": f"-c statement_timeout={settings.db_statement_timeout_ms}",
+    }
+    return create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
 
 # A single reusable, unbound session factory. The concrete engine is bound per
