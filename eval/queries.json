@@ -1,0 +1,47 @@
+[
+  {"id": "k01", "kind": "keyword", "query": "backpropagation gradient chain rule", "expected_video_ids": ["DEMOvid0001"], "expected_window": {"start": 0, "end": 31.1}},
+  {"id": "k02", "kind": "keyword", "query": "mini batches", "expected_video_ids": ["DEMOvid0001"], "expected_window": {"start": 25.3, "end": 67.6}},
+  {"id": "k03", "kind": "keyword", "query": "vanishing gradients", "expected_video_ids": ["DEMOvid0001"], "expected_window": {"start": 62.1, "end": 103.3}},
+  {"id": "k04", "kind": "keyword", "query": "attention heads syntax coreference", "expected_video_ids": ["DEMOvid0002"], "expected_window": {"start": 30.5, "end": 71.5}},
+  {"id": "k05", "kind": "keyword", "query": "softmax similarity scores", "expected_video_ids": ["DEMOvid0002"], "expected_window": {"start": 133.8, "end": 170.2}},
+  {"id": "k06", "kind": "keyword", "query": "padding spatial dimensions", "expected_video_ids": ["DEMOvid0003"], "expected_window": {"start": 134.4, "end": 176.0}},
+  {"id": "k07", "kind": "keyword", "query": "pooling reduces spatial resolution", "expected_video_ids": ["DEMOvid0003"], "expected_window": {"start": 29.3, "end": 69.2}},
+  {"id": "k08", "kind": "keyword", "query": "sourdough starter flour water salt", "expected_video_ids": ["DEMOvid0004"], "expected_window": {"start": 0, "end": 29.7}},
+  {"id": "k09", "kind": "keyword", "query": "hydration ratio water flour", "expected_video_ids": ["DEMOvid0004"], "expected_window": {"start": 59.4, "end": 99.3}},
+  {"id": "k10", "kind": "keyword", "query": "tire lever bead rim", "expected_video_ids": ["DEMOvid0005"], "expected_window": {"start": 29.3, "end": 69.9}},
+  {"id": "k11", "kind": "keyword", "query": "emergency fund repairs medical costs", "expected_video_ids": ["DEMOvid0006"], "expected_window": {"start": 28.6, "end": 66.4}},
+  {"id": "k12", "kind": "keyword", "query": "fixed expenses rent insurance", "expected_video_ids": ["DEMOvid0006"], "expected_window": {"start": 233.7, "end": 273.6}},
+
+  {"id": "p01", "kind": "paraphrase", "query": "How does a network adjust its internal weights from mistakes?", "expected_video_ids": ["DEMOvid0001"]},
+  {"id": "p02", "kind": "paraphrase", "query": "What slows learning in early layers when many derivatives multiply?", "expected_video_ids": ["DEMOvid0001"]},
+  {"id": "p03", "kind": "paraphrase", "query": "Why compare every token with every other token?", "expected_video_ids": ["DEMOvid0002"]},
+  {"id": "p04", "kind": "paraphrase", "query": "What lets the model focus on different relationships in parallel?", "expected_video_ids": ["DEMOvid0002"]},
+  {"id": "p05", "kind": "paraphrase", "query": "What operation shrinks an image map while keeping salient patterns?", "expected_video_ids": ["DEMOvid0003"]},
+  {"id": "p06", "kind": "paraphrase", "query": "Why do filters get reused at every location?", "expected_video_ids": ["DEMOvid0003"]},
+  {"id": "p07", "kind": "paraphrase", "query": "What keeps a culture alive between bakes?", "expected_video_ids": ["DEMOvid0004"]},
+  {"id": "p08", "kind": "paraphrase", "query": "How do you seal a punctured inner tube?", "expected_video_ids": ["DEMOvid0005"]},
+  {"id": "p09", "kind": "paraphrase", "query": "Where should early savings go before investing?", "expected_video_ids": ["DEMOvid0006"]},
+  {"id": "p10", "kind": "paraphrase", "query": "How can recurring bills be tracked more realistically?", "expected_video_ids": ["DEMOvid0006"]},
+  {"id": "p11", "kind": "paraphrase", "query": "What turns a sentence into a list of numbers a computer can use?", "expected_video_ids": ["DEMOvid0002"]},
+  {"id": "p12", "kind": "paraphrase", "query": "How is a prediction's error distributed backwards through layers?", "expected_video_ids": ["DEMOvid0001"]},
+
+  {"id": "x01", "kind": "cross_domain", "query": "chain rule derivatives in a neural network", "expected_video_ids": ["DEMOvid0001"], "expected_window": {"start": 127.4, "end": 166.3}},
+  {"id": "x02", "kind": "cross_domain", "query": "query key value similarity between tokens", "expected_video_ids": ["DEMOvid0002"], "expected_window": {"start": 0, "end": 36.0}},
+  {"id": "x03", "kind": "cross_domain", "query": "sliding filters over pixels", "expected_video_ids": ["DEMOvid0003"], "expected_window": {"start": 0, "end": 35.1}},
+  {"id": "x04", "kind": "cross_domain", "query": "layer normalization stabilizes training", "expected_video_ids": ["DEMOvid0002"], "expected_window": {"start": 164.7, "end": 201.4}},
+  {"id": "x05", "kind": "cross_domain", "query": "clipping oversized gradient norms", "expected_video_ids": ["DEMOvid0001"], "expected_window": {"start": 191.6, "end": 233.1}},
+  {"id": "x06", "kind": "cross_domain", "query": "randomly deactivating units during training", "expected_video_ids": ["DEMOvid0003"], "expected_window": {"start": 206.0, "end": 241.5}},
+
+  {"id": "b01", "kind": "bengali", "query": "নিউরাল নেটওয়ার্ক কীভাবে শেখে?", "expected_video_ids": ["DEMOvid0007"], "expected_window": {"start": 0, "end": 35.3}},
+  {"id": "b02", "kind": "bengali", "query": "ব্যাকপ্রোপাগেশন গ্র্যাডিয়েন্ট", "expected_video_ids": ["DEMOvid0007"], "expected_window": {"start": 30.4, "end": 73.5}},
+  {"id": "b03", "kind": "bengali", "query": "how does a neural network learn from examples?", "expected_video_ids": ["DEMOvid0007"]},
+  {"id": "b04", "kind": "bengali", "query": "নেটওয়ার্কে ওজন কীভাবে বদলায়?", "expected_video_ids": ["DEMOvid0007"]},
+
+  {"id": "t01", "kind": "typo", "query": "backproagation gradient", "expected_video_ids": ["DEMOvid0001"]},
+  {"id": "t02", "kind": "typo", "query": "transformers atention mechanism", "expected_video_ids": ["DEMOvid0002"]},
+  {"id": "t03", "kind": "typo", "query": "sourdough startter", "expected_video_ids": ["DEMOvid0004"]},
+  {"id": "t04", "kind": "lowercase", "query": "budgeting montly income", "expected_video_ids": ["DEMOvid0006"]},
+
+  {"id": "n01", "kind": "negative", "query": "history of the roman empire", "expected_video_ids": []},
+  {"id": "n02", "kind": "negative", "query": "best recipe for apple pie", "expected_video_ids": []}
+]
