@@ -67,6 +67,46 @@ class KeywordSearchService:
             model_id=model_id,
         )
 
+
+    def search_any(
+        self,
+        query: Any,
+        *,
+        top_k: int = 10,
+        video_id: uuid.UUID | None = None,
+        transcript_asset_id: uuid.UUID | None = None,
+        model_id: str | None = None,
+        language: str | None = None,
+        max_duration_seconds: int | None = None,
+    ) -> list[LexicalSearchResult]:
+        """OR-semantics keyword retrieval for natural-language questions."""
+        validated_query = self._validate_query(query)
+        validated_k = self._validate_top_k(top_k)
+        self._validate_filters(
+            video_id=video_id,
+            transcript_asset_id=transcript_asset_id,
+            model_id=model_id,
+        )
+        if language is not None and (
+            not isinstance(language, str) or not language.strip() or len(language) > 16
+        ):
+            raise InvalidKeywordFilterError("language must be a non-empty string of at most 16 characters")
+        if max_duration_seconds is not None and (
+            isinstance(max_duration_seconds, bool)
+            or not isinstance(max_duration_seconds, int)
+            or not 1 <= max_duration_seconds <= 86400
+        ):
+            raise InvalidKeywordFilterError("max_duration_seconds must be an integer between 1 and 86400")
+        return self._repo.search_any(
+            validated_query,
+            top_k=validated_k,
+            video_id=video_id,
+            transcript_asset_id=transcript_asset_id,
+            model_id=model_id,
+            language=language,
+            max_duration_seconds=max_duration_seconds,
+        )
+
     @staticmethod
     def _validate_query(query: Any) -> str:
         if not isinstance(query, str):

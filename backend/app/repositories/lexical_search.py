@@ -29,7 +29,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import cast, func, literal, select
-from sqlalchemy.dialects.postgresql import REGCONFIG
+from sqlalchemy.dialects.postgresql import REGCONFIG, TSQUERY
+from sqlalchemy.sql import column
 
 from app.db.models import VideoChunk
 from app.repositories.base import BaseRepository
@@ -117,6 +118,73 @@ class LexicalSearchRepository(BaseRepository):
         if model_id is not None:
             stmt = stmt.where(VideoChunk.model_id == model_id)
 
+        stmt = stmt.order_by(
+            rank.desc(),
+            VideoChunk.chunk_index.asc(),
+            VideoChunk.id.asc(),
+        ).limit(top_k)
+        return [LexicalSearchResult.from_row(row) for row in self.session.execute(stmt).all()]
+
+
+    def search_any(
+        self,
+        query: str,
+        *,
+        top_k: int = DEFAULT_TOP_K,
+        video_id: uuid.UUID | None = None,
+        transcript_asset_id: uuid.UUID | None = None,
+        model_id: str | None = None,
+        language: str | None = None,
+        max_duration_seconds: int | None = None,
+    ) -> list[LexicalSearchResult]:
+        """OR-semantics FTS for natural-language questions (M5a).
+
+        The tsquery is built server-side from the lexemes of a BOUND query
+        parameter; user input is never concatenated into SQL. Uses the exact
+        ``to_tsvector('english', text)`` expression backing the GIN index.
+        """
+        from app.db.models import TranscriptAsset, Video
+
+        top_k = validate_top_k(top_k)
+        config = cast(literal(FTS_CONFIGURATION), REGCONFIG)
+        document = func.to_tsvector(config, VideoChunk.text)
+        lexemes = func.unnest(
+            func.to_tsvector(config, query)
+        ).table_valued("lexeme", "positions", "weights").alias("query_lexemes")
+        aggregated = select(
+            func.string_agg(lexemes.c.lexeme, " | ")
+        ).select_from(lexemes).scalar_subquery()
+        tsquery = func.to_tsquery(aggregated)
+        rank = func.ts_rank_cd(document, tsquery).label("rank")
+
+        stmt = select(
+            VideoChunk.id,
+            VideoChunk.video_id,
+            VideoChunk.transcript_asset_id,
+            VideoChunk.content_right_id,
+            VideoChunk.chunk_index,
+            VideoChunk.text,
+            VideoChunk.start_ms,
+            VideoChunk.end_ms,
+            VideoChunk.duration_ms,
+            VideoChunk.model_id,
+            rank,
+        ).where(document.op("@@")(tsquery))
+        if video_id is not None:
+            stmt = stmt.where(VideoChunk.video_id == video_id)
+        if transcript_asset_id is not None:
+            stmt = stmt.where(VideoChunk.transcript_asset_id == transcript_asset_id)
+        if model_id is not None:
+            stmt = stmt.where(VideoChunk.model_id == model_id)
+        if language is not None:
+            stmt = stmt.join(
+                TranscriptAsset,
+                VideoChunk.transcript_asset_id == TranscriptAsset.id,
+            ).where(TranscriptAsset.language == language)
+        if max_duration_seconds is not None:
+            stmt = stmt.join(Video, VideoChunk.video_id == Video.id).where(
+                Video.duration_seconds <= max_duration_seconds
+            )
         stmt = stmt.order_by(
             rank.desc(),
             VideoChunk.chunk_index.asc(),
