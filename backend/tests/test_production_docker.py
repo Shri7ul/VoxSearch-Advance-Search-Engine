@@ -53,7 +53,9 @@ def test_docker_artifacts_contain_no_hardcoded_secrets() -> None:
         re.IGNORECASE,
     )
     for path in DOCKER.glob("*"):
-        if path.is_file():
+        if path.is_file() and path.name != ".env.dev-db":
+            # .env.dev-db is git-ignored and intentionally holds a local
+            # generated password; it is never part of the tracked artifacts.
             assert not pattern.search(_read(path)), f"secret-like value in {path}"
 
 

@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: voxsearch-dev-db
+    environment:
+      POSTGRES_USER: voxsearch
+      POSTGRES_PASSWORD: ${VOXSEARCH_DEV_DB_PASSWORD}
+      POSTGRES_DB: voxsearch_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - voxsearch_dev_db_data:/var/lib/postgresql/data
+      - ./init-dev-db.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voxsearch -d voxsearch_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  voxsearch_dev_db_data:

@@ -325,3 +325,6 @@ docker-compose.*.local.yml
 
 # --- Local agent/tool configuration (not part of the project) ---
 opencode.json
+
+# --- Local disposable dev database credentials (M1) ---
+infrastructure/docker/.env.dev-db
