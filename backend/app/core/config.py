@@ -6,6 +6,7 @@ with no configuration at all. ``DATABASE_URL`` is optional and is only required
 when a database connection is actually requested (see :mod:`app.db.session`).
 """
 from functools import lru_cache
+import os
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -84,6 +85,47 @@ class Settings(BaseSettings):
     retry_max_attempts: int = 3
     retry_base_delay_seconds: float = 1.0
     retry_max_delay_seconds: float = 30.0
+
+    # M2b: isolated embedding worker. The persistent mode keeps ONE process
+    # alive (model loaded once); oneshot preserves the original per-call path.
+    embedding_worker_mode: str = "persistent"
+    embedding_python: str | None = None
+    embedding_model_path: str | None = None
+    embedding_model_id: str = "BAAI/bge-m3"
+    embedding_threads: int = 4
+    embedding_request_timeout_seconds: float = 60.0
+    embedding_startup_timeout_seconds: float = 300.0
+    embedding_warmup_on_startup: bool = False
+
+    @field_validator("embedding_worker_mode")
+    @classmethod
+    def _validate_embedding_worker_mode(cls, value: str) -> str:
+        mode = value.strip().lower()
+        if mode not in ("persistent", "oneshot"):
+            raise ValueError(
+                "EMBEDDING_WORKER_MODE must be 'persistent' or 'oneshot'"
+            )
+        return mode
+
+    @field_validator("embedding_threads")
+    @classmethod
+    def _validate_embedding_threads(cls, value: int) -> int:
+        # The core venv intentionally has no psutil; os.cpu_count() is the
+        # portable upper bound. The server clamps to physical cores when psutil
+        # is available in the embedding venv.
+        cap = max(1, int(os.cpu_count() or 1))
+        if not 1 <= value <= cap:
+            raise ValueError(f"EMBEDDING_THREADS must be between 1 and {cap}")
+        return value
+
+    @field_validator(
+        "embedding_request_timeout_seconds", "embedding_startup_timeout_seconds"
+    )
+    @classmethod
+    def _validate_embedding_timeouts(cls, value: float) -> float:
+        if not 1.0 <= value <= 3600.0:
+            raise ValueError("embedding timeouts must be between 1 and 3600 seconds")
+        return value
 
 
 @lru_cache(maxsize=1)

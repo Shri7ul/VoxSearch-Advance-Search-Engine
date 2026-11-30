@@ -15,6 +15,8 @@ from fastapi.responses import JSONResponse
 
 from app.api import health, search, youtube_auth
 from app.core.config import get_settings
+from app.embeddings.contracts import EmbeddingError
+from app.embeddings.runtime import build_query_embedder
 from app.core.logging import setup_logging
 from app.db import health as db_health
 from app.db.session import DatabaseNotConfiguredError
@@ -24,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Log startup and shutdown; a hook for future resource setup/teardown."""
+    """Log startup/shutdown and manage the API-owned embedding worker."""
     settings = get_settings()
     logger.info(
         "Starting %s v%s (env=%s, api_prefix=%s)",
@@ -33,8 +35,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.app_env,
         settings.api_prefix,
     )
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+    embedder = getattr(app.state, "query_embedder", None)
+    provider = getattr(embedder, "provider", None) if embedder is not None else None
+    if settings.embedding_warmup_on_startup and provider is not None:
+        start = getattr(provider, "start", None)
+        if callable(start):
+            try:
+                start()
+            except EmbeddingError:
+                # Optional warm-up must never prevent the API from starting.
+                logger.warning("embedding worker warm-up failed; will retry lazily")
+    try:
+        yield
+    finally:
+        close = getattr(provider, "close", None)
+        if callable(close):
+            close()
+        logger.info("Shutting down %s", settings.app_name)
 
 
 def create_app() -> FastAPI:
@@ -64,6 +81,11 @@ def create_app() -> FastAPI:
     application.include_router(search.router, include_in_schema=False)
     application.include_router(youtube_auth.router, prefix=settings.api_prefix)
     application.state.api_prefix = settings.api_prefix
+    application.state.settings = settings
+    # ONE embedder per API process. A dependency below reads it from app.state.
+    # Running uvicorn with multiple --workers creates one model process per API
+    # worker (~1.8 GB each); the MVP uses a single API worker.
+    application.state.query_embedder = build_query_embedder(settings)
 
     # M0: explicit browser CORS allow-list. Credentials stay disabled, and the
     # origin list is never a wildcard (Settings rejects one).

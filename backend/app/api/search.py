@@ -28,7 +28,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -90,9 +90,12 @@ def get_search_service(
     return VideoChunkSearchService(session)
 
 
-def get_query_embedding_service() -> QueryEmbeddingService:
-    """FastAPI dependency: build the Goal 19 query embedder (no model load)."""
-    return QueryEmbeddingService()
+def get_query_embedding_service(request: Request) -> QueryEmbeddingService:
+    """FastAPI dependency: return the API-owned, process-wide query embedder."""
+    embedder = getattr(request.app.state, "query_embedder", None)
+    if embedder is None:  # defensive: applications built without the wiring
+        return QueryEmbeddingService()
+    return embedder
 
 
 def get_vector_retrieval_service(

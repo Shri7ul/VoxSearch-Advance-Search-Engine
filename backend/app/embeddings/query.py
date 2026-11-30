@@ -73,6 +73,11 @@ class QueryEmbeddingService:
         """The immutable Goal 15 configuration used for every query."""
         return self._config
 
+    @property
+    def provider(self) -> EmbeddingProvider | None:
+        """The injected provider, if any (used by lifespan warm-up/shutdown)."""
+        return self._provider
+
     def embed(self, query: Any) -> EmbeddingVector:
         """Return the validated query embedding for ``query``.
 
