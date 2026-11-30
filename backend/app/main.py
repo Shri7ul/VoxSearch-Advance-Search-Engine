@@ -49,7 +49,8 @@ def create_app() -> FastAPI:
             "VoxSearch backend API. Exposes a liveness probe (GET /health), a "
             "read-only database readiness probe (GET /health/db), and the Goal 18 "
             "transcript search endpoint (POST /api/v1/search, aliased as "
-            "POST /search). Query-text embedding (Goal 19) is not implemented yet."
+            "POST /search). Query-text embedding (Goal 19) is implemented; the "
+            "route currently uses dense-vector retrieval only."
         ),
         lifespan=lifespan,
     )
