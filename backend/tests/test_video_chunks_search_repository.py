@@ -44,7 +44,9 @@ def test_search_similar_emits_cosine_operator_and_cast() -> None:
     assert isinstance(stmt, Select)
     # Cosine distance operator with pgvector cast guard
     assert "embedding <=> CAST(" in sql
-    assert "AS vector(1024)) AS distance" in sql
+    # pgvector returns double precision; the explicit Float cast keeps the
+    # mapped result type consistent (required for psycopg3 live reads).
+    assert "AS vector(1024)) AS FLOAT) AS distance" in sql
     # Ordering: distance ascending with deterministic tiebreakers
     assert "ORDER BY distance ASC, voxsearch.video_chunks.chunk_index ASC, voxsearch.video_chunks.id ASC" in sql
     # Limit
@@ -286,10 +288,10 @@ def test_search_similar_sql_uses_placeholder_not_literal() -> None:
     # Must have a %(name)s placeholder wrapped in CAST, not an inline literal.
     import re
     cast_placeholder = re.search(
-        r"CAST\(%\(\w+\)s AS vector\(1024\)\) AS distance", sql
+        r"CAST\(%\(\w+\)s AS vector\(1024\)\) AS FLOAT\) AS distance", sql
     )
     assert cast_placeholder is not None, (
-        f"Expected CAST(%(...)s AS vector(1024)) placeholder in SQL; got:\n{sql}"
+        f"Expected CAST(%(...)s AS vector(1024)) AS FLOAT placeholder; got:\n{sql}"
     )
     # Both the vector binding and the LIMIT must be parameterised (no literals).
     param_keys = list(compiled.params.keys())

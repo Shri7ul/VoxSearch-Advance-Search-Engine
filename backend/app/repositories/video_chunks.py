@@ -29,7 +29,7 @@ from typing import Any
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import Float, cast, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models import TranscriptAsset, Video, VideoChunk
@@ -263,7 +263,13 @@ class VideoChunkRepository(BaseRepository):
         :class:`~app.services.video_chunks.VideoChunkSearchService`.
         """
         top_k = validate_top_k(top_k)
-        dist = VideoChunk.embedding.op("<=>")(query_vector).label("distance")
+        # pgvector's <=> returns double precision, but SQLAlchemy otherwise
+        # carries the left operand's VectorType onto the result column and its
+        # result processor rejects the float. An explicit Float cast makes the
+        # mapped type match the actual SQL return type.
+        dist = cast(
+            VideoChunk.embedding.op("<=>")(query_vector), Float
+        ).label("distance")
         stmt = select(
             VideoChunk.id,
             VideoChunk.video_id,
