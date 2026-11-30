@@ -19,8 +19,22 @@ from app.embeddings import (
     generate_embeddings,
 )
 from embedding_worker.client import SubprocessEmbeddingProvider
+from embedding_worker.persistent import PersistentSubprocessEmbeddingProvider
 
 pytestmark = pytest.mark.live_embedding
+
+
+_PERSISTENT_PROVIDER: PersistentSubprocessEmbeddingProvider | None = None
+
+
+def _persistent_provider(python: str) -> PersistentSubprocessEmbeddingProvider:
+    global _PERSISTENT_PROVIDER
+    if _PERSISTENT_PROVIDER is None:
+        _PERSISTENT_PROVIDER = PersistentSubprocessEmbeddingProvider(
+            worker_python=python,
+            threads=int(os.environ.get("VOXSEARCH_LIVE_EMBEDDING_THREADS", "4")),
+        )
+    return _PERSISTENT_PROVIDER
 
 
 def _live_settings() -> tuple[str, str]:
@@ -38,10 +52,15 @@ def _live_settings() -> tuple[str, str]:
 
 def _embed(texts: list[str], *, batch_size: int = 8) -> list[tuple[float, ...]]:
     python, model_path = _live_settings()
-    provider = SubprocessEmbeddingProvider(worker_python=python, timeout_seconds=300.0)
     config = EmbeddingConfig(
         model_path=model_path, batch_size=batch_size, max_length=256
     )
+    if os.environ.get("VOXSEARCH_LIVE_EMBEDDING_PROVIDER") == "persistent":
+        provider = _persistent_provider(python)
+    else:
+        provider = SubprocessEmbeddingProvider(
+            worker_python=python, timeout_seconds=300.0
+        )
     batch = generate_embeddings(texts, provider, config=config)
     return [v.values for v in batch.vectors]
 

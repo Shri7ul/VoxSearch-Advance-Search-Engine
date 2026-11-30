@@ -28,6 +28,7 @@ from app.services.video_chunks import (
 from app.transcripts.chunking import Chunk
 from app.transcripts.sentence_segmentation import TimestampPrecision
 from embedding_worker.client import SubprocessEmbeddingProvider
+from embedding_worker.persistent import PersistentSubprocessEmbeddingProvider
 from test_video_chunks_live_pgvector import _seed_parents
 
 pytestmark = [pytest.mark.live_embedding, pytest.mark.live_pgvector]
@@ -86,7 +87,18 @@ def _chunk(index: int, text: str, *, vid, aid, rid) -> Chunk:
 def test_live_semantic_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
     python, model_path, db_url = _live_settings()
     config = EmbeddingConfig(model_path=model_path, batch_size=8, max_length=256)
-    provider = SubprocessEmbeddingProvider(worker_python=python, timeout_seconds=300.0)
+    persistent = (
+        os.environ.get("VOXSEARCH_LIVE_EMBEDDING_PROVIDER") == "persistent"
+    )
+    if persistent:
+        provider = PersistentSubprocessEmbeddingProvider(
+            worker_python=python,
+            threads=int(os.environ.get("VOXSEARCH_LIVE_EMBEDDING_THREADS", "4")),
+        )
+    else:
+        provider = SubprocessEmbeddingProvider(
+            worker_python=python, timeout_seconds=300.0
+        )
 
     backprop = (
         "Backpropagation computes the gradient of the loss with respect to each "
@@ -122,9 +134,13 @@ def test_live_semantic_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
                 VideoChunkPersistenceService(session).persist(chunks, embeddings) == 6
             )
 
-            query_vector = QueryEmbeddingService(
-                worker_python=python, config=config
-            ).embed(query)
+            if persistent:
+                embedder = QueryEmbeddingService(provider=provider, config=config)
+            else:
+                embedder = QueryEmbeddingService(
+                    worker_python=python, config=config
+                )
+            query_vector = embedder.embed(query)
             results = VideoChunkSearchService(session).search(
                 query_vector, top_k=6, video_id=vid
             )
@@ -140,6 +156,8 @@ def test_live_semantic_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
             session.rollback()
     finally:
         engine.dispose()
+        if persistent:
+            provider.close()
 
     check_engine = create_engine(db_url)
     try:
