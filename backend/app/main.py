@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import health, search, youtube_auth
@@ -62,6 +63,16 @@ def create_app() -> FastAPI:
     application.include_router(search.router, include_in_schema=False)
     application.include_router(youtube_auth.router, prefix=settings.api_prefix)
     application.state.api_prefix = settings.api_prefix
+
+    # M0: explicit browser CORS allow-list. Credentials stay disabled, and the
+    # origin list is never a wildcard (Settings rejects one).
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+        allow_credentials=False,
+    )
 
     @application.exception_handler(RequestValidationError)
     async def _request_validation(

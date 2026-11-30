@@ -7,7 +7,7 @@ when a database connection is actually requested (see :mod:`app.db.session`).
 """
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +26,25 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     api_prefix: str = "/api/v1"
     log_level: str = "INFO"
+
+    # M0: browser CORS allow-list. Comma-separated exact origins.
+    # Wildcards are rejected by validation: the API never allows every origin.
+    cors_allow_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    @field_validator("cors_allow_origins")
+    @classmethod
+    def _validate_cors_allow_origins(cls, value: str) -> str:
+        origins = [item.strip() for item in value.split(",") if item.strip()]
+        if not origins:
+            raise ValueError("CORS_ALLOW_ORIGINS must list at least one origin")
+        if any("*" in origin for origin in origins):
+            raise ValueError("CORS_ALLOW_ORIGINS must not contain a wildcard")
+        return ",".join(origins)
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """Parsed allow-list passed to Starlette's CORSMiddleware."""
+        return [item.strip() for item in self.cors_allow_origins.split(",") if item.strip()]
 
     # Supabase PostgreSQL connection string (Goal 05, connection-only).
     # Optional so the app and GET /health work with no database configured; a
