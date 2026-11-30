@@ -48,7 +48,11 @@ def test_search_similar_emits_cosine_operator_and_cast() -> None:
     # mapped result type consistent (required for psycopg3 live reads).
     assert "AS vector(1024)) AS FLOAT) AS distance" in sql
     # Ordering: distance ascending with deterministic tiebreakers
-    assert "ORDER BY distance ASC, voxsearch.video_chunks.chunk_index ASC, voxsearch.video_chunks.id ASC" in sql
+    assert "ORDER BY distance ASC" in sql  # HNSW-eligible inner query
+    assert (
+        "ORDER BY hnsw_candidates.distance ASC, hnsw_candidates.chunk_index ASC, "
+        "hnsw_candidates.id ASC" in sql
+    )
     # Limit
     assert "LIMIT" in sql
 

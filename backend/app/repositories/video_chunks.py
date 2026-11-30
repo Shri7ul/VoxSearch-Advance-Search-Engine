@@ -40,6 +40,7 @@ from app.repositories.base import BaseRepository
 # re-exports the same constants and maps violations to its domain error type.
 DEFAULT_TOP_K = 10
 MAX_TOP_K = 100
+HNSW_CANDIDATE_MULTIPLIER = 10
 
 
 def validate_top_k(top_k: Any) -> int:
@@ -265,8 +266,95 @@ class VideoChunkRepository(BaseRepository):
         top_k = validate_top_k(top_k)
         # pgvector's <=> returns double precision, but SQLAlchemy otherwise
         # carries the left operand's VectorType onto the result column and its
-        # result processor rejects the float. An explicit Float cast makes the
-        # mapped type match the actual SQL return type.
+        # result processor rejects the float. An explicit Float cast keeps the
+        # mapped type consistent on the live driver.
+        dist = cast(
+            VideoChunk.embedding.op("<=>")(query_vector), Float
+        ).label("distance")
+
+        # Candidate generation is a single ORDER BY distance LIMIT subquery so
+        # PostgreSQL can use the HNSW cosine index. Deterministic tie-breaks and
+        # joined refinement filters are applied by the OUTER query, preserving
+        # the public ordering contract exactly.
+        candidates = min(1000, max(200, top_k * HNSW_CANDIDATE_MULTIPLIER))
+        inner = select(
+            VideoChunk.id,
+            VideoChunk.video_id,
+            VideoChunk.transcript_asset_id,
+            VideoChunk.content_right_id,
+            VideoChunk.chunk_index,
+            VideoChunk.text,
+            VideoChunk.start_ms,
+            VideoChunk.end_ms,
+            VideoChunk.duration_ms,
+            VideoChunk.timestamp_precision,
+            VideoChunk.word_count,
+            VideoChunk.boundary_reason,
+            VideoChunk.source_segment_refs,
+            VideoChunk.overlap_sentence_indices,
+            VideoChunk.diagnostics,
+            VideoChunk.model_id,
+            dist,
+        ).order_by(dist.asc()).limit(candidates)
+        # Base-table filters go into the index-eligible inner query.
+        if video_id is not None:
+            inner = inner.where(VideoChunk.video_id == video_id)
+        if transcript_asset_id is not None:
+            inner = inner.where(VideoChunk.transcript_asset_id == transcript_asset_id)
+        if model_id is not None:
+            inner = inner.where(VideoChunk.model_id == model_id)
+
+        ranked = inner.subquery("hnsw_candidates")
+        stmt = (
+            select(
+                ranked.c.id,
+                ranked.c.video_id,
+                ranked.c.transcript_asset_id,
+                ranked.c.content_right_id,
+                ranked.c.chunk_index,
+                ranked.c.text,
+                ranked.c.start_ms,
+                ranked.c.end_ms,
+                ranked.c.duration_ms,
+                ranked.c.timestamp_precision,
+                ranked.c.word_count,
+                ranked.c.boundary_reason,
+                ranked.c.source_segment_refs,
+                ranked.c.overlap_sentence_indices,
+                ranked.c.diagnostics,
+                ranked.c.model_id,
+                Video.youtube_video_id.label("youtube_video_id"),
+                ranked.c.distance,
+            )
+            .select_from(ranked.join(Video, ranked.c.video_id == Video.id))
+        )
+        # Joined refinement filters live in the outer query.
+        if language is not None:
+            stmt = stmt.join(
+                TranscriptAsset, ranked.c.transcript_asset_id == TranscriptAsset.id
+            ).where(TranscriptAsset.language == language)
+        if max_duration_seconds is not None:
+            stmt = stmt.where(Video.duration_seconds <= max_duration_seconds)
+
+        stmt = stmt.order_by(
+            ranked.c.distance.asc(),
+            ranked.c.chunk_index.asc(),
+            ranked.c.id.asc(),
+        ).limit(top_k)
+
+        rows = self.session.execute(stmt).all()
+        return [ChunkSearchResult.from_row(r) for r in rows]
+
+
+    def fetch_scored(
+        self,
+        ids: Sequence[uuid.UUID],
+        query_vector: Sequence[float],
+    ) -> list[ChunkSearchResult]:
+        """Fetch full chunk rows with their true cosine similarity to ``q``."""
+        ids = tuple(ids)
+        if not ids:
+            return []
         dist = cast(
             VideoChunk.embedding.op("<=>")(query_vector), Float
         ).label("distance")
@@ -289,30 +377,8 @@ class VideoChunkRepository(BaseRepository):
             VideoChunk.model_id,
             Video.youtube_video_id.label("youtube_video_id"),
             dist,
-        ).join(Video, VideoChunk.video_id == Video.id)
-        if video_id is not None:
-            stmt = stmt.where(VideoChunk.video_id == video_id)
-        if transcript_asset_id is not None:
-            stmt = stmt.where(VideoChunk.transcript_asset_id == transcript_asset_id)
-        if model_id is not None:
-            stmt = stmt.where(VideoChunk.model_id == model_id)
-        # Goal 33 refinement filters, backed by existing schema columns only.
-        if language is not None:
-            stmt = stmt.join(
-                TranscriptAsset,
-                VideoChunk.transcript_asset_id == TranscriptAsset.id,
-            ).where(TranscriptAsset.language == language)
-        if max_duration_seconds is not None:
-            stmt = stmt.where(Video.duration_seconds <= max_duration_seconds)
-
-        stmt = stmt.order_by(
-            dist.asc(),
-            VideoChunk.chunk_index.asc(),
-            VideoChunk.id.asc(),
-        ).limit(top_k)
-
-        rows = self.session.execute(stmt).all()
-        return [ChunkSearchResult.from_row(r) for r in rows]
+        ).join(Video, VideoChunk.video_id == Video.id).where(VideoChunk.id.in_(ids))
+        return [ChunkSearchResult.from_row(row) for row in self.session.execute(stmt).all()]
 
 
 __all__ = [
