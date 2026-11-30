@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import health, search, youtube_auth
 from app.core.config import get_settings
@@ -115,6 +116,17 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={"detail": errors},
+        )
+
+    @application.exception_handler(SQLAlchemyError)
+    async def _database_unavailable(
+        request: Request, exc: SQLAlchemyError
+    ) -> JSONResponse:
+        # Database failures are server-side and must never expose a connection
+        # string, host, or driver error text to the client.
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Search is temporarily unavailable."},
         )
 
     @application.exception_handler(DatabaseNotConfiguredError)
