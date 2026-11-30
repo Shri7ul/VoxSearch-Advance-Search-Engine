@@ -72,12 +72,23 @@ export type SearchFilters = {
   maxDurationSeconds?: number | null;
 };
 
-/** Validate and narrow Goal 33 filters to the backend's exact field names. */
-export function normalizeFilters(filters?: SearchFilters): {
+/**
+ * Validate and narrow Goal 33 filters to the backend's exact field names.
+ *
+ * The parameter is deliberately `unknown`: this function is a runtime
+ * validator, so callers that pass untrusted or deliberately malformed input
+ * (including tests) must not be forced to lie to the compiler. Typed callers
+ * still get `SearchFilters` at the `SearchApiClient`/`buildSearchRequest`
+ * boundary.
+ */
+export function normalizeFilters(filters?: unknown): {
   language?: string;
   max_duration_seconds?: number;
 } {
-  if (!filters) return {};
+  if (filters === undefined || filters === null) return {};
+  if (!isRecord(filters)) {
+    throw new SearchApiError("Invalid filters.");
+  }
   const out: { language?: string; max_duration_seconds?: number } = {};
   if (filters.language !== undefined && filters.language !== null) {
     if (typeof filters.language !== "string" || filters.language.length > 16) {
