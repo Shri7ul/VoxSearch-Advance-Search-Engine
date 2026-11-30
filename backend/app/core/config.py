@@ -45,6 +45,14 @@ class Settings(BaseSettings):
     oauth_client_secret: SecretStr | None = None
     oauth_redirect_uri: str | None = None
 
+    # Phase 1: at-rest encryption for persisted YouTube OAuth tokens.
+    # Optional so the app still imports and serves non-YouTube routes without
+    # it; token persistence/decryption FAILS CLOSED when the key is absent or
+    # invalid. The key is a Fernet key (32 url-safe base64-encoded bytes) and
+    # the id is stored alongside each ciphertext to support future rotation.
+    oauth_token_encryption_key: SecretStr | None = None
+    oauth_token_encryption_key_id: str = "v1"
+
     # Goal 39: Redis queue setup. Password is SecretStr; no connection is
     # opened at import time and no `.env` file is read directly.
     redis_host: str = "localhost"

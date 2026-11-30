@@ -38,6 +38,7 @@ GOAL07_REVISION = "fe7b2b8e5323"
 CORRECTIVE_REVISION = "b5d2e8a14c7f"
 GOAL12_REVISION = "a7c2e9f4b1d8"
 GOAL16_REVISION = "c9d4f1a6b2e3"  # Goal 16 is now the single head
+PHASE1_REVISION = "d1f4a7b9c2e5"  # Phase 1 is now the single head
 CORRECTIVE_FILENAME = (
     f"{CORRECTIVE_REVISION}_add_original_text_to_transcript_segments.py"
 )
@@ -87,15 +88,17 @@ def test_single_head_and_linear_history() -> None:
 
     # Goal 16 is the single head; the corrective / Goal 12 revisions are no
     # longer heads. The linear chain now has five approved revisions.
-    assert script.get_heads() == [GOAL16_REVISION]
+    assert script.get_heads() == [PHASE1_REVISION]
     assert script.get_revision(CORRECTIVE_REVISION).down_revision == GOAL07_REVISION
     assert script.get_revision(CORRECTIVE_REVISION).is_head is False
     assert script.get_revision(GOAL12_REVISION).down_revision == CORRECTIVE_REVISION
     assert script.get_revision(GOAL12_REVISION).is_head is False
     assert script.get_revision(GOAL16_REVISION).down_revision == GOAL12_REVISION
-    assert script.get_revision(GOAL16_REVISION).is_head is True
+    assert script.get_revision(GOAL16_REVISION).is_head is False
+    assert script.get_revision(PHASE1_REVISION).down_revision == GOAL16_REVISION
+    assert script.get_revision(PHASE1_REVISION).is_head is True
     assert [r.revision for r in script.walk_revisions()] == [
-        GOAL16_REVISION, GOAL12_REVISION, CORRECTIVE_REVISION,
+        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION, CORRECTIVE_REVISION,
         GOAL07_REVISION, GOAL06_REVISION,
     ]
 
@@ -183,10 +186,10 @@ def test_original_text_present_and_no_generic_jobs_table() -> None:
     """Goal 09 Option A persists ``original_text`` on the segment itself.
 
     Goal 09 added NO table; Goal 12 later added exactly three additive
-    word-alignment tables and Goal 16 added one more (video_chunks). There is
-    still NO generic ``jobs`` / ``processing_jobs`` table, and the verbatim
-    ``original_text`` column lives on ``transcript_segments`` (not in a
-    separate table).
+    word-alignment tables, Goal 16 added one more (video_chunks), and Phase 1
+    added ``youtube_oauth_credentials``. There is still NO generic ``jobs`` /
+    ``processing_jobs`` table, and the verbatim ``original_text`` column lives
+    on ``transcript_segments`` (not in a separate table).
     """
     assert set(Base.metadata.tables) == {
         f"{SCHEMA}.{n}"
@@ -195,6 +198,7 @@ def test_original_text_present_and_no_generic_jobs_table() -> None:
             "transcript_assets", "transcript_segments",
             "source_audio_assets", "transcript_alignment_runs",
             "transcript_words", "video_chunks",
+            "youtube_oauth_credentials",
         )
     }
     assert not any(

@@ -32,6 +32,10 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 YOUTUBE_READONLY_SCOPE = "https://www.googleapis.com/auth/youtube.readonly"
 # Goal 38 caption listing/download requires this stronger scope (official docs).
 YOUTUBE_FORCE_SSL_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
+# Phase 1: caption acquisition is part of the release flow, so the consent
+# request must include the scope that Goal 38 actually requires. Requesting
+# only ``youtube.readonly`` produces a token that cannot list/download captions.
+YOUTUBE_OAUTH_SCOPES = f"{YOUTUBE_READONLY_SCOPE} {YOUTUBE_FORCE_SSL_SCOPE}"
 DEFAULT_TIMEOUT_SECONDS = 10.0
 MAX_STATE_ENTRIES = 128
 STATE_TTL_SECONDS = 600.0
@@ -87,6 +91,8 @@ class OAuthConfig:
             raise OAuthConfigError("OAuth redirect URI must be HTTPS or local HTTP")
         if parsed.query or parsed.fragment:
             raise OAuthConfigError("OAuth redirect URI cannot contain query/fragment")
+        if parsed.username is not None or parsed.password is not None:
+            raise OAuthConfigError("OAuth redirect URI cannot contain credentials")
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None) -> "OAuthConfig":
@@ -232,7 +238,7 @@ class OAuthWorkflow:
                 "client_id": config.client_id,
                 "redirect_uri": config.redirect_uri,
                 "response_type": "code",
-                "scope": YOUTUBE_READONLY_SCOPE,
+                "scope": YOUTUBE_OAUTH_SCOPES,
                 "access_type": "offline",
                 "include_granted_scopes": "true",
                 "state": active_state,
@@ -308,8 +314,8 @@ class OAuthWorkflow:
             raise OAuthTokenError("OAuth token response has invalid expiry")
         if token_type != "Bearer":
             raise OAuthTokenError("OAuth token response has an unsupported token type")
-        if not isinstance(scope, str) or YOUTUBE_READONLY_SCOPE not in scope.split():
-            raise OAuthTokenError("required YouTube scope was not granted")
+        if not isinstance(scope, str) or YOUTUBE_FORCE_SSL_SCOPE not in scope.split():
+            raise OAuthTokenError("required YouTube caption scope was not granted")
         if refresh is not None and (not isinstance(refresh, str) or not refresh.strip()):
             raise OAuthTokenError("OAuth token response has an invalid refresh token")
         return OAuthTokens(
@@ -326,6 +332,7 @@ __all__ = [
     "GOOGLE_AUTHORIZE_URL",
     "GOOGLE_TOKEN_URL",
     "YOUTUBE_FORCE_SSL_SCOPE",
+    "YOUTUBE_OAUTH_SCOPES",
     "YOUTUBE_READONLY_SCOPE",
     "OAuthAuthorizationError",
     "OAuthConfig",

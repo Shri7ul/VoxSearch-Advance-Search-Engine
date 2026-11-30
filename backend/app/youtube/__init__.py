@@ -18,6 +18,7 @@ from app.youtube.oauth import (
     GOOGLE_AUTHORIZE_URL,
     GOOGLE_TOKEN_URL,
     YOUTUBE_FORCE_SSL_SCOPE,
+    YOUTUBE_OAUTH_SCOPES,
     YOUTUBE_READONLY_SCOPE,
     OAuthAuthorizationError,
     OAuthConfig,
@@ -61,6 +62,24 @@ from app.youtube.client import (
     YouTubeRequestError,
     YouTubeResponseError,
 )
+from app.youtube.authorization_state import PendingAuthorizationStore
+from app.youtube.channel_identity import (
+    AuthenticatedChannel,
+    ChannelIdentityAuthError,
+    ChannelIdentityClient,
+    ChannelIdentityError,
+    InvalidChannelIdentityResponseError,
+    NoChannelForAccountError,
+)
+from app.youtube.token_lifecycle import (
+    RefreshTokenRejectedError,
+    RefreshTokenTransportError,
+    RefreshedTokens,
+    RevokeRejectedError,
+    RevokeTransportError,
+    TokenLifecycle,
+    TokenLifecycleError,
+)
 
 __all__ = [
     "CaptionTrack",
@@ -74,6 +93,7 @@ __all__ = [
     "GOOGLE_AUTHORIZE_URL",
     "GOOGLE_TOKEN_URL",
     "YOUTUBE_FORCE_SSL_SCOPE",
+    "YOUTUBE_OAUTH_SCOPES",
     "YOUTUBE_READONLY_SCOPE",
     "OAuthAuthorizationError",
     "OAuthConfig",
@@ -110,4 +130,18 @@ __all__ = [
     "YouTubeQuotaError",
     "YouTubeRequestError",
     "YouTubeResponseError",
+    "PendingAuthorizationStore",
+    "AuthenticatedChannel",
+    "ChannelIdentityAuthError",
+    "ChannelIdentityClient",
+    "ChannelIdentityError",
+    "InvalidChannelIdentityResponseError",
+    "NoChannelForAccountError",
+    "RefreshTokenRejectedError",
+    "RefreshTokenTransportError",
+    "RefreshedTokens",
+    "RevokeRejectedError",
+    "RevokeTransportError",
+    "TokenLifecycle",
+    "TokenLifecycleError",
 ]

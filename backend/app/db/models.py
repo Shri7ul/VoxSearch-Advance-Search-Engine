@@ -131,6 +131,17 @@ FK_VIDEO_CHUNKS_VIDEO = "fk_video_chunks_video"
 FK_VIDEO_CHUNKS_ASSET_VIDEO = "fk_video_chunks_asset_video"
 FK_VIDEO_CHUNKS_RIGHT_VIDEO = "fk_video_chunks_right_video"
 
+# --- Phase 1: YouTube OAuth credential persistence ------------------------
+# Constraint/index names are kept byte-for-byte in sync with the Phase 1
+# Alembic migration (migrations/versions/d1f4a7b9c2e5_phase1_youtube_oauth_credentials.py).
+# ONE row per (principal, channel) connection. Token material is stored ONLY as
+# authenticated ciphertext; the encryption key id is recorded for rotation.
+UQ_YOUTUBE_CREDENTIALS_PRINCIPAL_CHANNEL = (
+    "uq_youtube_oauth_credentials_principal_channel"
+)
+FK_YOUTUBE_CREDENTIALS_CHANNEL = "fk_youtube_oauth_credentials_channel_id_channels"
+IX_YOUTUBE_CREDENTIALS_CHANNEL = "ix_youtube_oauth_credentials_channel_id"
+
 
 # Explicit schema-qualified metadata: every Table created from this Base is
 # placed in ``voxsearch`` and ForeignKey targets are resolved against it.
@@ -919,4 +930,85 @@ class VideoChunk(Base):
         CheckConstraint(
             'length(btrim("text")) > 0', name="ck_video_chunks_text_nonblank"
         ),
+    )
+
+
+class YouTubeOAuthCredential(Base):
+    """One encrypted YouTube OAuth connection for one principal.
+
+    Security properties
+    -------------------
+    * ``access_token_ciphertext`` / ``refresh_token_ciphertext`` contain ONLY
+      authenticated ciphertext produced by
+      :class:`app.security.token_cipher.FernetTokenCipher`. Plaintext tokens are
+      never written to the database.
+    * ``encryption_key_id`` records which key version encrypted the row so a
+      rotation can re-encrypt incrementally. A mismatch fails closed.
+    * ``scopes`` is a space-separated granted-scope string. Scopes are not
+      secrets, but they are still validated by the service before storage.
+    * ``principal_id`` is the opaque authenticated identity supplied by the
+      upstream auth layer (see :mod:`app.security.principal`). Queries are
+      ALWAYS scoped by it; one principal can never read another's row.
+
+    The row is deleted on disconnect. There is deliberately no "connected but
+    unusable" state: a persisted row always has a non-empty access token.
+    """
+
+    __tablename__ = "youtube_oauth_credentials"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    principal_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    channel_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            f"{SCHEMA}.channels.id",
+            name=FK_YOUTUBE_CREDENTIALS_CHANNEL,
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    access_token_ciphertext: Mapped[str] = mapped_column(Text, nullable=False)
+    refresh_token_ciphertext: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+    token_type: Mapped[str] = mapped_column(
+        String(32), nullable=False, server_default=text("'Bearer'")
+    )
+    scopes: Mapped[str] = mapped_column(Text, nullable=False)
+    access_token_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    encryption_key_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    last_refreshed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "principal_id", "channel_id",
+            name=UQ_YOUTUBE_CREDENTIALS_PRINCIPAL_CHANNEL,
+        ),
+        CheckConstraint(
+            "length(btrim(principal_id)) > 0",
+            name="ck_youtube_oauth_credentials_principal_nonblank",
+        ),
+        CheckConstraint(
+            "length(btrim(scopes)) > 0",
+            name="ck_youtube_oauth_credentials_scopes_nonblank",
+        ),
+        CheckConstraint(
+            "length(btrim(encryption_key_id)) > 0",
+            name="ck_youtube_oauth_credentials_key_id_nonblank",
+        ),
+        Index(IX_YOUTUBE_CREDENTIALS_CHANNEL, "channel_id"),
     )

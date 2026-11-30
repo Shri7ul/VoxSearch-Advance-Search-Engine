@@ -33,6 +33,7 @@ EXPECTED_TABLES = {
     "channels", "videos", "content_rights", "transcript_assets",
     "transcript_segments", "source_audio_assets",
     "transcript_alignment_runs", "transcript_words", "video_chunks",
+    "youtube_oauth_credentials",
 }
 
 
@@ -54,7 +55,7 @@ def _load_migration():
 
 # --- 1. Table set / registration -------------------------------------------
 
-def test_exactly_nine_tables_in_voxsearch() -> None:
+def test_exactly_ten_tables_in_voxsearch() -> None:
     assert set(Base.metadata.tables) == {
         f"{SCHEMA}.{n}" for n in EXPECTED_TABLES
     }

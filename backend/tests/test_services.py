@@ -732,23 +732,33 @@ def test_openapi_metadata_unchanged(client: TestClient) -> None:
     assert spec["info"]["title"] == "voxsearch-backend"
     assert spec["info"]["version"] == "0.1.0"
     # Goal 18 adds the versioned search route; the unversioned alias is
-    # intentionally excluded from the generated schema.
-    assert set(spec["paths"]) == {"/health", "/health/db", "/api/v1/search"}
+    # intentionally excluded from the generated schema. Phase 1 adds the
+    # YouTube OAuth routes under the same versioned prefix.
+    assert set(spec["paths"]) == {
+        "/health",
+        "/health/db",
+        "/api/v1/search",
+        "/api/v1/auth/youtube/authorize",
+        "/api/v1/auth/youtube/callback",
+        "/api/v1/auth/youtube/connections",
+        "/api/v1/auth/youtube/connections/{credential_id}/refresh",
+        "/api/v1/auth/youtube/connections/{credential_id}/disconnect",
+    }
 
 
 def test_migration_head_and_history_unchanged() -> None:
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["c9d4f1a6b2e3"]
+    assert script.get_heads() == ["d1f4a7b9c2e5"]
     assert [r.revision for r in script.walk_revisions()] == [
-        "c9d4f1a6b2e3", "a7c2e9f4b1d8", "b5d2e8a14c7f", "fe7b2b8e5323",
-        "b3727ed7438a",
+        "d1f4a7b9c2e5", "c9d4f1a6b2e3", "a7c2e9f4b1d8", "b5d2e8a14c7f",
+        "fe7b2b8e5323", "b3727ed7438a",
     ]
 
 
 def test_migration_files_match_approved_set() -> None:
-    """Exactly the five approved revisions; no stray migration files."""
+    """Exactly the six approved revisions; no stray migration files."""
     versions = BACKEND_DIR / "migrations" / "versions"
     revisions = sorted(p.name for p in versions.glob("*.py"))
     assert revisions == [
@@ -756,5 +766,6 @@ def test_migration_files_match_approved_set() -> None:
         "b3727ed7438a_initial_voxsearch_schema.py",
         "b5d2e8a14c7f_add_original_text_to_transcript_segments.py",
         "c9d4f1a6b2e3_goal16_video_chunks.py",
+        "d1f4a7b9c2e5_phase1_youtube_oauth_credentials.py",
         "fe7b2b8e5323_enforce_transcript_ownership_integrity.py",
     ]

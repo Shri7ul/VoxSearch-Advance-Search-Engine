@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import health, search
+from app.api import health, search, youtube_auth
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db import health as db_health
@@ -60,6 +60,7 @@ def create_app() -> FastAPI:
     application.include_router(db_health.router)
     application.include_router(search.router, prefix=settings.api_prefix)
     application.include_router(search.router, include_in_schema=False)
+    application.include_router(youtube_auth.router, prefix=settings.api_prefix)
     application.state.api_prefix = settings.api_prefix
 
     @application.exception_handler(RequestValidationError)

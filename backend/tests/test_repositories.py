@@ -690,11 +690,12 @@ def test_all_list_methods_have_id_tiebreaker(session: MagicMock) -> None:
 
 
 def test_importing_repository_layer_does_not_change_schema() -> None:
-    """Repositories add no schema: metadata matches the declared nine tables.
+    """Repositories add no schema: metadata matches the declared ten tables.
 
     Goal 08 added none; Goal 12 added exactly three additive word-alignment
     tables and Goal 16 added one (video_chunks) via the migration/models, not
-    via the repository layer.
+    via the repository layer. Phase 1 added ``youtube_oauth_credentials`` the
+    same way.
     """
     assert set(Base.metadata.tables) == {
         f"{SCHEMA}.{n}"
@@ -703,5 +704,6 @@ def test_importing_repository_layer_does_not_change_schema() -> None:
             "transcript_assets", "transcript_segments",
             "source_audio_assets", "transcript_alignment_runs",
             "transcript_words", "video_chunks",
+            "youtube_oauth_credentials",
         )
     }

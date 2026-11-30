@@ -26,6 +26,7 @@ from app.db.models import (
     TranscriptWord,
     Video,
     VideoChunk,
+    YouTubeOAuthCredential,
 )
 from app.db.types import VectorType
 
@@ -43,13 +44,16 @@ EXPECTED_TABLES = {
     "transcript_words",
     # Goal 16: chunk + 1024-dim dense embedding persistence (additive).
     "video_chunks",
+    # Phase 1: encrypted YouTube OAuth credentials (additive).
+    "youtube_oauth_credentials",
 }
 REVISION_ID = "b3727ed7438a"  # Goal 06 initial schema
 GOAL07_REVISION = "fe7b2b8e5323"  # Goal 07 ownership integrity
 GOAL09_CORRECTIVE_REVISION = "b5d2e8a14c7f"  # Goal 09 corrective: original_text
 GOAL12_REVISION = "a7c2e9f4b1d8"  # Goal 12: word-alignment tables
 GOAL16_REVISION = "c9d4f1a6b2e3"  # Goal 16: video_chunks + vector(1024)
-HEAD_REVISION = GOAL16_REVISION
+PHASE1_REVISION = "d1f4a7b9c2e5"  # Phase 1: encrypted OAuth credentials
+HEAD_REVISION = PHASE1_REVISION
 
 
 def tbl(name: str):
@@ -88,6 +92,7 @@ def test_declarative_classes_registered() -> None:
         (TranscriptAlignmentRun, "transcript_alignment_runs"),
         (TranscriptWord, "transcript_words"),
         (VideoChunk, "video_chunks"),
+        (YouTubeOAuthCredential, "youtube_oauth_credentials"),
     ):
         assert cls.__table__ is tbl(name)
 
@@ -168,6 +173,10 @@ EXPECTED_FK_EDGES = {
         ("video_id", "voxsearch.transcript_assets.video_id"),
         ("content_right_id", "voxsearch.content_rights.id"),
         ("video_id", "voxsearch.content_rights.video_id"),
+    },
+    # Phase 1: the credential belongs to exactly one channel.
+    "youtube_oauth_credentials": {
+        ("channel_id", "voxsearch.channels.id"),
     },
 }
 
@@ -351,6 +360,8 @@ EXPECTED_INDEXES = {
     },
     # Goal 16: NO ANN / HNSW / IVFFlat index on the vector table (Goal 17).
     "video_chunks": set(),
+    # Phase 1: lookup by channel (principal lookups use the unique constraint).
+    "youtube_oauth_credentials": {"ix_youtube_oauth_credentials_channel_id"},
 }
 
 
@@ -392,11 +403,16 @@ def test_migration_revision_discovery() -> None:
     goal16 = script.get_revision(GOAL16_REVISION)
     assert goal16 is not None
     assert goal16.down_revision == GOAL12_REVISION
-    assert goal16.is_head is True
+    assert goal16.is_head is False
+
+    phase1 = script.get_revision(PHASE1_REVISION)
+    assert phase1 is not None
+    assert phase1.down_revision == GOAL16_REVISION
+    assert phase1.is_head is True
 
     assert [r.revision for r in script.walk_revisions()] == [
-        GOAL16_REVISION, GOAL12_REVISION, GOAL09_CORRECTIVE_REVISION,
-        GOAL07_REVISION, REVISION_ID,
+        PHASE1_REVISION, GOAL16_REVISION, GOAL12_REVISION,
+        GOAL09_CORRECTIVE_REVISION, GOAL07_REVISION, REVISION_ID,
     ]
 
 
