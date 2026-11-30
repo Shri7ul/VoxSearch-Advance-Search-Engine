@@ -30,11 +30,40 @@ export type SearchResultSnippet = {
   distance?: number;
 };
 
+export type VideoMoment = {
+  chunk_id: string;
+  start_ms: number;
+  end_ms: number;
+  jump_url: string;
+  snippet: string;
+  dense_score: number;
+  fusion_score: number;
+};
+
+export type VideoGroup = {
+  youtube_video_id: string;
+  title: string;
+  channel_title: string;
+  duration_seconds: number;
+  language: string;
+  thumbnail_url: string;
+  best_score: number;
+  moments: VideoMoment[];
+};
+
 export type SearchApiResponse = {
   query: string | null;
   top_k: number;
   count: number;
   results: SearchResultSnippet[];
+  groups?: VideoGroup[];
+};
+
+export type SearchOptions = {
+  mode?: "dense" | "hybrid";
+  groupBy?: "none" | "video";
+  maxMomentsPerVideo?: number;
+  minDenseScore?: number | null;
 };
 
 export type FetchResponseLike = {
@@ -117,8 +146,22 @@ export function buildSearchRequest(
   query: string,
   topK: number = DEFAULT_TOP_K,
   filters?: SearchFilters,
+  options: SearchOptions = {},
 ) {
-  return { query, top_k: topK, ...normalizeFilters(filters) };
+  const request: Record<string, unknown> = {
+    query,
+    top_k: topK,
+    ...normalizeFilters(filters),
+  };
+  if (options.mode !== undefined) request.mode = options.mode;
+  if (options.groupBy !== undefined) request.group_by = options.groupBy;
+  if (options.maxMomentsPerVideo !== undefined) {
+    request.max_moments_per_video = options.maxMomentsPerVideo;
+  }
+  if (options.minDenseScore !== undefined && options.minDenseScore !== null) {
+    request.min_dense_score = options.minDenseScore;
+  }
+  return request;
 }
 
 /** Convert a safe backend error payload into a short, credential-free message. */
@@ -220,11 +263,37 @@ export function parseSearchResponse(payload: unknown): SearchApiResponse {
     };
   });
 
+  let groups: VideoGroup[] | undefined;
+  if (payload.groups !== undefined) {
+    if (!Array.isArray(payload.groups)) {
+      throw new SearchApiError("The search API returned an invalid group list.");
+    }
+    groups = payload.groups.map((item) => {
+      if (!isRecord(item) || typeof item.youtube_video_id !== "string" ||
+          typeof item.title !== "string" || typeof item.channel_title !== "string" ||
+          typeof item.thumbnail_url !== "string" || !Array.isArray(item.moments) ||
+          typeof item.best_score !== "number" || !Number.isFinite(item.best_score)) {
+        throw new SearchApiError("The search API returned a malformed video group.");
+      }
+      const moments = item.moments.map((moment) => {
+        if (!isRecord(moment) || typeof moment.chunk_id !== "string" ||
+            !Number.isInteger(moment.start_ms) || !Number.isInteger(moment.end_ms) ||
+            typeof moment.jump_url !== "string" || typeof moment.snippet !== "string" ||
+            typeof moment.dense_score !== "number" || !Number.isFinite(moment.dense_score)) {
+          throw new SearchApiError("The search API returned a malformed moment.");
+        }
+        return moment as unknown as VideoMoment;
+      });
+      return { ...item, moments } as unknown as VideoGroup;
+    });
+  }
+
   return {
     query: query as string | null,
     top_k: topK as number,
     count: count as number,
     results: parsed,
+    ...(groups !== undefined ? { groups } : {}),
   };
 }
 
@@ -272,13 +341,14 @@ export class SearchApiClient {
     query: string,
     signal?: AbortSignal,
     filters?: SearchFilters,
+    options: SearchOptions = {},
   ): Promise<SearchApiResponse> {
     let response: FetchResponseLike;
     try {
       response = await this._fetch(buildSearchUrl(this._baseUrl), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildSearchRequest(query, DEFAULT_TOP_K, filters)),
+        body: JSON.stringify(buildSearchRequest(query, DEFAULT_TOP_K, filters, options)),
         signal,
       });
     } catch (error) {

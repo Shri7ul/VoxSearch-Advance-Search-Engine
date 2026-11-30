@@ -10,8 +10,9 @@ import {
   createRequestTracker,
   type SearchFilters,
   type SearchResultSnippet,
+  type VideoGroup,
 } from "@/lib/search-api";
-import { toResultCardModel } from "@/lib/result-cards";
+import { toResultCardModel, toVideoCardModel } from "@/lib/result-cards";
 
 /**
  * Goal 29 search homepage + Goal 30 API integration.
@@ -29,6 +30,7 @@ export default function HomePage() {
   );
   const [message, setMessage] = useState("");
   const [results, setResults] = useState<SearchResultSnippet[]>([]);
+  const [videoGroups, setVideoGroups] = useState<VideoGroup[]>([]);
 
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
   const client = useMemo(() => new SearchApiClient(undefined, baseUrl), [baseUrl]);
@@ -37,6 +39,10 @@ export default function HomePage() {
   const resultCards = useMemo(
     () => results.map(toResultCardModel),
     [results],
+  );
+  const videoCards = useMemo(
+    () => videoGroups.map(toVideoCardModel),
+    [videoGroups],
   );
 
   // Abort in-flight work on unmount so a late response cannot touch dead state.
@@ -67,16 +73,23 @@ export default function HomePage() {
     setStatus("loading");
     setMessage("Searching…");
     setResults([]);
+    setVideoGroups([]);
 
     try {
-      const response = await client.search(validation.value, controller.signal, filters);
+      const response = await client.search(validation.value, controller.signal, filters, {
+        mode: "dense",
+        groupBy: "video",
+        maxMomentsPerVideo: 3,
+      });
       if (!tracker.isCurrent(id)) return; // stale response
       setResults(response.results);
+      setVideoGroups(response.groups ?? []);
       setStatus("success");
+      const total = response.groups?.length ?? response.count;
       setMessage(
-        response.count === 0
-          ? "No matching transcript chunks."
-          : `${response.count} matching transcript chunk${response.count === 1 ? "" : "s"}.`,
+        total === 0
+          ? "No matching moments found."
+          : `${total} matching video${total === 1 ? "" : "s"}.`,
       );
     } catch (error) {
       if (!tracker.isCurrent(id)) return; // stale failure
@@ -84,6 +97,7 @@ export default function HomePage() {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Search failed.");
       setResults([]);
+      setVideoGroups([]);
     } finally {
       if (tracker.isCurrent(id)) inFlight.current = false;
     }
@@ -95,6 +109,7 @@ export default function HomePage() {
     setStatus("idle");
     setMessage("Filters changed — submit to search.");
     setResults([]);
+    setVideoGroups([]);
   }
 
   function resetFilters() {
@@ -184,7 +199,51 @@ export default function HomePage() {
           {message}
         </p>
 
-        {status === "success" && resultCards.length > 0 && (
+        {status === "success" && videoCards.length > 0 && (
+          <ol className="results" aria-label="Search results">
+            {videoCards.map((card) => (
+              <li key={card.youtubeVideoId} className="result-card video-card">
+                <div className="result-card__head">
+                  <span className="result-card__rank" aria-hidden="true">{card.rank}</span>
+                  <div className="result-card__meta">
+                    <span>{card.title}</span>
+                    <span>{card.channelTitle}</span>
+                    <span>{card.durationLabel}</span>
+                    <span>Best match {card.bestScoreLabel}</span>
+                  </div>
+                </div>
+                {/* Thumbnails may 404 for DEMO ids; onError swaps in a placeholder. */}
+                <img
+                  className="video-card__thumb"
+                  src={card.thumbnailUrl}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.style.visibility = "hidden";
+                  }}
+                />
+                <ol className="moments">
+                  {card.moments.map((moment) => (
+                    <li key={moment.chunkId} className="moment">
+                      <a
+                        className="result-card__timestamp"
+                        href={moment.jumpUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open at ${moment.timeLabel}`}
+                      >
+                        Open at {moment.timeLabel}
+                      </a>
+                      <span>{moment.scoreLabel}</span>
+                      <p>{moment.snippet}</p>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {status === "success" && videoCards.length === 0 && resultCards.length > 0 && (
           <ol className="results" aria-label="Search results">
             {resultCards.map((card) => (
               <li key={card.id} className="result-card">
@@ -229,8 +288,9 @@ export default function HomePage() {
         )}
 
         <p className="note">
-          This homepage validates locally and calls the search API. Timestamp
-          links and filters are tracked in later goals.
+          Results are grouped by video with up to three non-overlapping moments
+          each. Thumbnails and jump links are built from the video id; DEMO ids
+          are synthetic and show a placeholder thumbnail.
         </p>
       </section>
     </main>

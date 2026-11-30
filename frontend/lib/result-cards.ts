@@ -1,11 +1,14 @@
 /**
- * Goal 31 — pure view-model construction for transcript result cards.
+ * Goal 31 / M5a — pure view-model construction for transcript result cards.
  *
- * Only fields actually returned by the backend SearchHit schema are consumed.
- * No links, navigation or filters are produced (Goals 32–33). Duplicate-safe
- * keys and deterministic formatting keep rendering stable across requests.
+ * Only fields actually returned by the backend are consumed. No links are
+ * invented by this module except formatting existing verified URLs.
  */
-import type { SearchResultSnippet } from "./search-api.ts";
+import type {
+  SearchResultSnippet,
+  VideoGroup,
+  VideoMoment,
+} from "./search-api.ts";
 import { buildYouTubeTimestampUrl } from "./youtube-link.ts";
 
 export type ResultCardModel = {
@@ -22,15 +25,42 @@ export type ResultCardModel = {
   precisionLabel: string | null;
 };
 
+export type VideoCardModel = {
+  rank: number;
+  youtubeVideoId: string;
+  title: string;
+  channelTitle: string;
+  durationLabel: string;
+  language: string;
+  thumbnailUrl: string;
+  bestScoreLabel: string;
+  moments: Array<{
+    chunkId: string;
+    timeLabel: string;
+    jumpUrl: string;
+    snippet: string;
+    scoreLabel: string;
+  }>;
+};
+
 /** Format integer milliseconds as `m:ss.mmm` without locale dependence. */
 export function formatTimestamp(milliseconds: number): string {
-  if (!Number.isInteger(milliseconds) || milliseconds < 0) {
-    return "—";
-  }
+  if (!Number.isInteger(milliseconds) || milliseconds < 0) return "—";
   const minutes = Math.floor(milliseconds / 60000);
   const seconds = Math.floor((milliseconds % 60000) / 1000);
   const millis = milliseconds % 1000;
   return `${minutes}:${String(seconds).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+}
+
+/** Whole-second `mm:ss–mm:ss` label for a grouped moment. */
+export function formatMomentsTime(startMs: number, endMs: number): string {
+  const format = (ms: number): string => {
+    const total = Math.floor(ms / 1000);
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  };
+  return `${format(startMs)}–${format(endMs)}`;
 }
 
 function nonEmpty(value: string | undefined): string | null {
@@ -68,5 +98,29 @@ export function toResultCardModel(
         : null,
     modelLabel: nonEmpty(result.model_id),
     precisionLabel: nonEmpty(result.timestamp_precision),
+  };
+}
+
+/** Build one grouped video card model from a backend VideoGroup. */
+export function toVideoCardModel(
+  group: VideoGroup,
+  index: number,
+): VideoCardModel {
+  return {
+    rank: index + 1,
+    youtubeVideoId: group.youtube_video_id,
+    title: group.title,
+    channelTitle: group.channel_title,
+    durationLabel: `${Math.round(group.duration_seconds / 60)} min`,
+    language: group.language,
+    thumbnailUrl: group.thumbnail_url,
+    bestScoreLabel: `${(group.best_score * 100).toFixed(1)}%`,
+    moments: group.moments.map((moment: VideoMoment) => ({
+      chunkId: moment.chunk_id,
+      timeLabel: formatMomentsTime(moment.start_ms, moment.end_ms),
+      jumpUrl: moment.jump_url,
+      snippet: moment.snippet,
+      scoreLabel: `${(moment.dense_score * 100).toFixed(1)}%`,
+    })),
   };
 }
