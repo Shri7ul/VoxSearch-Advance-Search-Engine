@@ -1,0 +1,14 @@
+[
+  {
+    "file": "tests/fixtures/captions/studio_clean.vtt",
+    "video_id": "SYNTH000001",
+    "title": "Synthetic fixture lesson",
+    "channel_id": "SYNTHCHAN01",
+    "channel_title": "Synthetic Fixture Channel",
+    "duration_seconds": 20,
+    "language": "en",
+    "rights": "creator_permission",
+    "rights_note": "Text written by this repository for testing",
+    "attest_rights": false
+  }
+]

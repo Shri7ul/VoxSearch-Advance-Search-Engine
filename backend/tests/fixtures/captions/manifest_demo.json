@@ -1,0 +1,12 @@
+[
+  {
+    "file": "scripts/demo_data/DEMOvid0001.vtt",
+    "video_id": "DEMOvid0001",
+    "title": "Synthetic demo lecture",
+    "channel_id": "DEMOCHAN01",
+    "channel_title": "Synthetic Demo Lecture Channel",
+    "duration_seconds": 331,
+    "language": "en",
+    "rights": "creator_permission"
+  }
+]

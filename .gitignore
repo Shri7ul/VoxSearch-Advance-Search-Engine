@@ -302,6 +302,8 @@ weights/
 # --- Local datasets (local copies only; migrations/ and seeds/ stay tracked) ---
 data/
 datasets/
+# Real-query eval sets are owner data, never committed.
+eval/real_queries.json
 *.csv
 *.tsv
 *.parquet

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "tests/fixtures/captions/empty_captions.vtt",
+    "video_id": "SYNTH000003",
+    "title": "Synthetic caption with no cues",
+    "channel_id": "SYNTHCHAN01",
+    "channel_title": "Synthetic Fixture Channel",
+    "duration_seconds": 20,
+    "language": "en",
+    "rights": "creator_permission",
+    "rights_note": "Synthetic fixture written for tests",
+    "attest_rights": true
+  }
+]

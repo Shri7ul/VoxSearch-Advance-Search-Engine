@@ -281,7 +281,7 @@ def test_manifest_bad_entry_continues(monkeypatch, capsys, tmp_path, engine):
     manifest.write_text(
         json.dumps(
             [
-                {"file": str(good_file), "video_id": "bad"},
+                {"file": str(good_file), "video_id": "bad", "attest_rights": True},
                 {
                     "file": str(good_file),
                     "video_id": "DEMOvid0002",

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "data/transcripts/your-caption-file.vtt",
+    "video_id": "REPLACE11ID",
+    "title": "Replace with the real video title",
+    "channel_id": "REPLACECHAN1",
+    "channel_title": "Replace with the real channel title",
+    "duration_seconds": 360,
+    "language": "en",
+    "rights": "creator_permission",
+    "rights_note": "Explain why you are permitted to index this specific content",
+    "attest_rights": true
+  }
+]

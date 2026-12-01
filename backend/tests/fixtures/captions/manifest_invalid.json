@@ -1,0 +1,26 @@
+[
+  {
+    "file": "tests/fixtures/captions/studio_clean.vtt",
+    "video_id": "SHORT",
+    "title": "Invalid synthetic entry",
+    "channel_id": "SYNTHCHAN01",
+    "channel_title": "Synthetic Fixture Channel",
+    "duration_seconds": 20,
+    "language": "en",
+    "rights": "creator_permission",
+    "rights_note": "Synthetic fixture",
+    "attest_rights": true
+  },
+  {
+    "file": "tests/fixtures/captions/studio_clean.vtt",
+    "video_id": "SYNTH000002",
+    "title": "Invalid rights entry",
+    "channel_id": "SYNTHCHAN01",
+    "channel_title": "Synthetic Fixture Channel",
+    "duration_seconds": 20,
+    "language": "en",
+    "rights": "not_a_real_right",
+    "rights_note": "Synthetic fixture",
+    "attest_rights": true
+  }
+]
