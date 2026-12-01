@@ -77,6 +77,21 @@ test("parseSearchResponse rejects malformed groups", () => {
   );
 });
 
+test("grouped payload tolerates a null fusion_score in dense mode", () => {
+  const denseOnly = {
+    ...GROUP,
+    moments: [{ ...GROUP.moments[0], fusion_score: null }],
+  };
+  const parsed = parseSearchResponse({
+    query: "q",
+    top_k: 5,
+    count: 0,
+    results: [],
+    groups: [denseOnly],
+  });
+  assert.equal(parsed.groups?.[0].moments[0].fusion_score, null);
+});
+
 test("grouped view model formats times, scores and jump links", () => {
   const card = toVideoCardModel(GROUP as never, 0);
   assert.equal(card.rank, 1);

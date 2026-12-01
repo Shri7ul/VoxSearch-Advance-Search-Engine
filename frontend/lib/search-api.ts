@@ -37,7 +37,7 @@ export type VideoMoment = {
   jump_url: string;
   snippet: string;
   dense_score: number;
-  fusion_score: number;
+  fusion_score: number | null;
 };
 
 export type VideoGroup = {

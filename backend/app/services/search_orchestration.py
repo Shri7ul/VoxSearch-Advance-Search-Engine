@@ -45,7 +45,8 @@ class UnifiedHit:
     model_id: str
     youtube_video_id: str
     dense_score: float
-    fusion_score: float
+    # ``None`` means no fusion ran (dense mode); only hybrid sets a value.
+    fusion_score: float | None
     dense_rank: int | None
     lexical_rank: int | None
 
@@ -73,7 +74,7 @@ class UnifiedHit:
         *,
         dense_rank: int | None,
         lexical_rank: int | None,
-        fusion_score: float,
+        fusion_score: float | None,
     ) -> "UnifiedHit":
         return cls(
             id=chunk.id,
@@ -144,7 +145,7 @@ class SearchOrchestrator:
                     item,
                     dense_rank=dense_ranks.get(item.id),
                     lexical_rank=None,
-                    fusion_score=0.0,
+                    fusion_score=None,
                 )
                 for item in dense[:top_k]
             ]
@@ -177,7 +178,7 @@ class SearchOrchestrator:
             )
         hits.sort(
             key=lambda hit: (
-                -hit.fusion_score,
+                -(hit.fusion_score if hit.fusion_score is not None else 0.0),
                 -hit.dense_score,
                 hit.chunk_index,
                 str(hit.id),

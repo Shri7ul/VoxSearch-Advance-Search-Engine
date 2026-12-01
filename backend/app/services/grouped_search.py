@@ -24,7 +24,7 @@ class VideoMoment:
     jump_url: str
     snippet: str
     dense_score: float
-    fusion_score: float
+    fusion_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -125,7 +125,7 @@ def group_hits(
             continue
         candidates.sort(
             key=lambda hit: (
-                -hit.fusion_score,
+                -(hit.fusion_score if hit.fusion_score is not None else 0.0),
                 -hit.dense_score,
                 hit.chunk_index,
                 str(hit.id),

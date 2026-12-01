@@ -7,11 +7,36 @@ from unittest.mock import MagicMock
 import pytest
 from pydantic import ValidationError
 
-from app.api.schemas import SearchResponse
+from app.api.schemas import SearchResponse, VideoMoment
 from app.core.config import Settings
-from app.repositories.lexical_search import LexicalSearchRepository
+from app.repositories.lexical_search import LexicalSearchRepository, LexicalSearchResult
+from app.repositories.video_chunks import ChunkSearchResult
 from app.services.grouped_search import group_hits
-from app.services.search_orchestration import UnifiedHit
+from app.services.search_orchestration import SearchOrchestrator, UnifiedHit
+
+
+def _chunk(identifier: uuid.UUID, *, score: float = 0.9, chunk_index: int = 0) -> ChunkSearchResult:
+    video = uuid.UUID(int=9999)
+    return ChunkSearchResult(
+        id=identifier,
+        video_id=video,
+        transcript_asset_id=uuid.UUID(int=8888),
+        content_right_id=uuid.UUID(int=7777),
+        chunk_index=chunk_index,
+        text="synthetic chunk text",
+        start_ms=0,
+        end_ms=1000,
+        duration_ms=1000,
+        timestamp_precision="segment_level",
+        word_count=3,
+        boundary_reason="sentence_limit",
+        source_segment_refs=(),
+        overlap_sentence_indices=(),
+        diagnostics=(),
+        model_id="BAAI/bge-m3",
+        distance=1.0 - score,
+        youtube_video_id="DEMOvid0001",
+    )
 
 
 def _hit(chunk: int, video: uuid.UUID, score: float, start: int, end: int) -> UnifiedHit:
@@ -84,6 +109,71 @@ def test_grouped_response_fields_are_additive_only():
     payload = SearchResponse(query="q", top_k=1, count=0, results=[]).model_dump()
     assert set(payload) >= {"query", "top_k", "count", "results"}
     assert "content_right_id" not in payload
+
+
+def _orchestrator(chunk: ChunkSearchResult) -> SearchOrchestrator:
+    session = MagicMock()
+    orchestrator = SearchOrchestrator(session, MagicMock())
+    orchestrator._embedder.embed.return_value = MagicMock(values=(1.0,) + (0.0,) * 1023)
+    orchestrator._dense_service.search = MagicMock(return_value=[chunk])
+    return orchestrator
+
+
+def test_dense_mode_fusion_score_is_none():
+    chunk = _chunk(uuid.uuid4())
+    hits = _orchestrator(chunk).search("query", top_k=5, mode="dense")
+    assert len(hits) == 1
+    assert hits[0].fusion_score is None
+    assert hits[0].dense_score == pytest.approx(0.9)
+
+
+def test_hybrid_mode_fusion_score_is_a_real_number():
+    chunk = _chunk(uuid.uuid4())
+    orchestrator = _orchestrator(chunk)
+    orchestrator._lexical_service.search_any = MagicMock(
+        return_value=[
+            LexicalSearchResult(
+                id=chunk.id,
+                video_id=chunk.video_id,
+                transcript_asset_id=chunk.transcript_asset_id,
+                content_right_id=chunk.content_right_id,
+                chunk_index=chunk.chunk_index,
+                text=chunk.text,
+                start_ms=chunk.start_ms,
+                end_ms=chunk.end_ms,
+                duration_ms=chunk.duration_ms,
+                model_id=chunk.model_id,
+                rank=0.5,
+            )
+        ]
+    )
+    orchestrator._chunk_repo = MagicMock()
+    orchestrator._chunk_repo.fetch_scored.return_value = [chunk]
+    hits = orchestrator.search("query", top_k=5, mode="hybrid")
+    assert len(hits) == 1
+    assert hits[0].fusion_score is not None
+    assert hits[0].fusion_score > 0.0
+
+
+def test_video_moment_serializes_absent_fusion_score_as_null():
+    moment = VideoMoment(
+        chunk_id=uuid.uuid4(),
+        start_ms=0,
+        end_ms=1000,
+        jump_url="https://www.youtube.com/watch?v=DEMOvid0001&t=0s",
+        snippet="snippet",
+        dense_score=0.5,
+    )
+    assert moment.model_dump()["fusion_score"] is None
+    assert VideoMoment(
+        chunk_id=uuid.uuid4(),
+        start_ms=0,
+        end_ms=1000,
+        jump_url="https://www.youtube.com/watch?v=DEMOvid0001&t=0s",
+        snippet="snippet",
+        dense_score=0.5,
+        fusion_score=0.02,
+    ).fusion_score == pytest.approx(0.02)
 
 
 @pytest.mark.parametrize("value", [0, 61])

@@ -80,7 +80,10 @@ class VideoMoment(BaseModel):
     jump_url: str
     snippet: str
     dense_score: float
-    fusion_score: float
+    fusion_score: float | None = Field(
+        default=None,
+        description="RRF score; null when the request used dense mode (no fusion)",
+    )
 
 
 class VideoGroup(BaseModel):
