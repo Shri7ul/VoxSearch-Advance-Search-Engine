@@ -135,15 +135,17 @@ def _read_transcript(
     rights_id: uuid.UUID,
     language: str,
 ) -> tuple[TranscriptInput, float]:
-    from app.youtube.transcript_adapter import parse_vtt
+    from app.captions import load_caption_file, parse_vtt_result
 
     started = time.perf_counter()
     if isinstance(source, TranscriptInput):
         contract = source
     else:
         path = Path(source)
-        text = path.read_text(encoding="utf-8") if path.is_file() else str(source)
-        segments = parse_vtt(text)
+        if path.is_file():
+            segments = load_caption_file(path).segments
+        else:
+            segments = parse_vtt_result(str(source)).segments
         contract = TranscriptInput(
             video_id=video_id,
             content_right_id=rights_id,

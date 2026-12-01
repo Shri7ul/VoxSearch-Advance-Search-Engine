@@ -1,0 +1,18 @@
+WEBVTT - Synthetic Studio Export
+Kind: captions
+Language: en
+
+00:00:00.000 --> 00:00:03.200
+Welcome to this entirely synthetic lesson about gradients.
+
+00:00:03.400 --> 00:00:06.800 align:start position:0%
+A gradient tells us how a loss changes with each weight.
+
+00:00:07.000 --> 00:00:10.500
+We will use that signal to update the model carefully.
+
+00:00:10.700 --> 00:00:13.900
+[Music]
+
+00:00:14.000 --> 00:00:18.000
+Next we examine a small network with two hidden layers.

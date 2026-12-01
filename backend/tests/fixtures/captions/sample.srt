@@ -1,0 +1,11 @@
+﻿1
+00:00:01,000 --> 00:00:03,500
+<i>Synthetic</i> subtitle text &amp; markup.
+
+2
+00:00:03,700 --> 00:00:06,200
+A second line with <c.colorE5E5E5>nested tags</c>.
+
+3
+00:00:06,400 --> 00:00:08,900
+[Applause]

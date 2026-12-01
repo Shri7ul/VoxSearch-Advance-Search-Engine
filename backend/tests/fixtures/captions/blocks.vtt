@@ -1,0 +1,18 @@
+WEBVTT
+
+NOTE This block is editor metadata and must be ignored.
+It can contain a timestamp-like line 00:00:99.000 --> 00:00:99.500
+but it is not a cue.
+
+STYLE
+::cue { color: yellow }
+
+REGION
+id:fred
+width:40%
+
+00:00:01.000 --> 00:00:03.000
+The real cue appears after several metadata blocks.
+
+00:00:03.200 --> 00:00:05.600
+Another real sentence follows without a blank line problem.
