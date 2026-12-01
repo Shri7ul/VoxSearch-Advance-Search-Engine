@@ -86,6 +86,27 @@ def test_validate_manifest_reports_a_malformed_caption_without_crashing():
     assert "Traceback" not in _output(result)
 
 
+def test_index_command_cannot_bypass_attestation_for_a_real_video():
+    result = _run(
+        "index",
+        "--file",
+        str(FIXTURES / "studio_clean.vtt"),
+        "--video-id",
+        "SYNTH000001",
+        "--title",
+        "Synthetic fixture lesson",
+        "--channel-id",
+        "SYNTHCHAN01",
+        "--channel-title",
+        "Synthetic Fixture Channel",
+        "--duration-seconds",
+        "20",
+    )
+    assert result.returncode != 0
+    assert "rights_note is required for real videos" in _output(result)
+    assert "TARGET host=" not in result.stdout
+
+
 def test_delete_video_refuses_demo_without_allow_demo():
     result = _run("delete-video", "--youtube-video-id", "DEMOvid0001", "--yes")
     assert result.returncode != 0
