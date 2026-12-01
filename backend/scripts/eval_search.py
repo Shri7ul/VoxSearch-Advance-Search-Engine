@@ -70,14 +70,38 @@ def _p95(values: list[float]) -> float:
     return ordered[min(len(ordered) - 1, int(round(0.95 * (len(ordered) - 1))))]
 
 
+def filter_queries(queries: list[dict], videos: str) -> list[dict]:
+    """Restrict a labeled query set to DEMO, real, or all videos.
+
+    Queries with no ``expected_video_ids`` are negatives and apply to every set.
+    """
+    if videos == "all":
+        return list(queries)
+
+    def wanted(entry: dict) -> bool:
+        ids = entry.get("expected_video_ids", [])
+        if not ids:
+            return True
+        return all(
+            str(video_id).startswith("DEMO") == (videos == "demo")
+            for video_id in ids
+        )
+
+    return [entry for entry in queries if wanted(entry)]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["dense", "hybrid"], default="dense")
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--grouped", action="store_true")
+    parser.add_argument("--queries", default=str(QUERIES))
+    parser.add_argument("--videos", choices=["real", "demo", "all"], default="all")
     args = parser.parse_args()
 
-    queries = json.loads(QUERIES.read_text(encoding="utf-8"))
+    query_path = Path(args.queries)
+    queries = json.loads(query_path.read_text(encoding="utf-8"))
+    queries = filter_queries(queries, args.videos)
     engine = _engine()
     provider = _provider()
     config = EmbeddingConfig(
@@ -163,7 +187,7 @@ def main() -> None:
                     failures.append(f"{entry['id']} {entry['query'][:50]!r} -> {top3}")
         positives = [entry for entry in queries if entry["expected_video_ids"]]
         n = len(positives)
-        print(f"mode={args.mode} queries={len(queries)} positives={n} negatives={len(queries)-n}")
+        print(f"query_set={query_path.name} videos={args.videos} mode={args.mode} queries={len(queries)} positives={n} negatives={len(queries)-n}")
         print(f"Hit@1={hits[1]/n:.3f} Hit@3={hits[3]/n:.3f} Hit@5={hits[5]/n:.3f} MRR={mrr/n:.3f}")
         if args.grouped:
             print(
