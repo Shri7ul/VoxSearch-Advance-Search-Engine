@@ -29,7 +29,7 @@ from typing import Any
 
 import uuid
 
-from sqlalchemy import Float, cast, func, select
+from sqlalchemy import Float, cast, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models import TranscriptAsset, Video, VideoChunk
@@ -41,6 +41,12 @@ from app.repositories.base import BaseRepository
 DEFAULT_TOP_K = 10
 MAX_TOP_K = 100
 HNSW_CANDIDATE_MULTIPLIER = 10
+# pgvector >= 0.8 iterative scans: with a selective WHERE clause the HNSW scan
+# stops after ef_search tuples and can return fewer than LIMIT rows. Relaxed
+# ordering keeps scanning until the bounded tuple budget is exhausted; the outer
+# query re-sorts strictly by distance, so the public order stays exact.
+HNSW_FILTERED_SCAN_TUPLES = 20_000
+_HNSW_ITERATIVE_SCAN_SUPPORTED: bool | None = None
 
 
 def validate_top_k(top_k: Any) -> int:
@@ -273,10 +279,22 @@ class VideoChunkRepository(BaseRepository):
         ).label("distance")
 
         # Candidate generation is a single ORDER BY distance LIMIT subquery so
-        # PostgreSQL can use the HNSW cosine index. Deterministic tie-breaks and
-        # joined refinement filters are applied by the OUTER query, preserving
-        # the public ordering contract exactly.
+        # PostgreSQL can use the HNSW cosine index. Every filter is pushed into
+        # this inner query: a filter applied only by the outer query cannot
+        # participate in pgvector's iterative index scan. Deterministic
+        # tie-breaks are applied by the OUTER query, preserving the public
+        # ordering contract exactly.
         candidates = min(1000, max(200, top_k * HNSW_CANDIDATE_MULTIPLIER))
+        filtered = any(
+            value is not None
+            for value in (
+                video_id,
+                transcript_asset_id,
+                model_id,
+                language,
+                max_duration_seconds,
+            )
+        )
         inner = select(
             VideoChunk.id,
             VideoChunk.video_id,
@@ -303,6 +321,20 @@ class VideoChunkRepository(BaseRepository):
             inner = inner.where(VideoChunk.transcript_asset_id == transcript_asset_id)
         if model_id is not None:
             inner = inner.where(VideoChunk.model_id == model_id)
+        # Joined refinement filters must also live inside the subquery so the
+        # HNSW scan rejects non-matching chunks before LIMIT.
+        if language is not None:
+            inner = inner.join(
+                TranscriptAsset,
+                VideoChunk.transcript_asset_id == TranscriptAsset.id,
+            ).where(TranscriptAsset.language == language)
+        if max_duration_seconds is not None:
+            inner = inner.join(
+                Video, VideoChunk.video_id == Video.id
+            ).where(Video.duration_seconds <= max_duration_seconds)
+
+        if filtered:
+            self._enable_iterative_scan()
 
         ranked = inner.subquery("hnsw_candidates")
         stmt = (
@@ -328,13 +360,6 @@ class VideoChunkRepository(BaseRepository):
             )
             .select_from(ranked.join(Video, ranked.c.video_id == Video.id))
         )
-        # Joined refinement filters live in the outer query.
-        if language is not None:
-            stmt = stmt.join(
-                TranscriptAsset, ranked.c.transcript_asset_id == TranscriptAsset.id
-            ).where(TranscriptAsset.language == language)
-        if max_duration_seconds is not None:
-            stmt = stmt.where(Video.duration_seconds <= max_duration_seconds)
 
         stmt = stmt.order_by(
             ranked.c.distance.asc(),
@@ -345,6 +370,38 @@ class VideoChunkRepository(BaseRepository):
         rows = self.session.execute(stmt).all()
         return [ChunkSearchResult.from_row(r) for r in rows]
 
+    def _enable_iterative_scan(self) -> None:
+        """Opt the current transaction into pgvector iterative scans.
+
+        Only called for filtered searches. The capability probe is cached for
+        the process, and ``current_setting(..., true)`` returns NULL (instead of
+        raising) when an older pgvector is installed, so the setting is never
+        applied blindly. ``SET LOCAL`` is transaction-scoped and is rolled back
+        with the read transaction, leaving the session defaults untouched.
+        """
+        global _HNSW_ITERATIVE_SCAN_SUPPORTED
+        if _HNSW_ITERATIVE_SCAN_SUPPORTED is False:
+            return
+        if _HNSW_ITERATIVE_SCAN_SUPPORTED is None:
+            value = self.session.execute(
+                text("SELECT current_setting('hnsw.iterative_scan', true)")
+            ).scalar()
+            if not isinstance(value, str) or not value:
+                _HNSW_ITERATIVE_SCAN_SUPPORTED = False
+                return
+            _HNSW_ITERATIVE_SCAN_SUPPORTED = True
+        # ``relaxed_order`` lets the scan return rows in approximate distance
+        # order once the exact-order buffer is exhausted; the outer query
+        # re-sorts strictly, so callers only ever observe exact ordering.
+        self.session.execute(
+            text("SET LOCAL hnsw.iterative_scan = relaxed_order")
+        )
+        self.session.execute(
+            text(
+                "SET LOCAL hnsw.max_scan_tuples = "
+                f"{HNSW_FILTERED_SCAN_TUPLES}"
+            )
+        )
 
     def fetch_scored(
         self,

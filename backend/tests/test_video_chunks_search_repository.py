@@ -25,8 +25,13 @@ DUMMY_QUERY_VECTOR = (1.0,) + (0.0,) * 1023
 
 
 def _compiled(session):
-    assert session.execute.call_count == 1
-    stmt = session.execute.call_args[0][0]
+    selects = [
+        call.args[0]
+        for call in session.execute.call_args_list
+        if call.args and isinstance(call.args[0], Select)
+    ]
+    assert len(selects) == 1
+    stmt = selects[0]
     compiled = stmt.compile(dialect=postgresql.dialect())
     return stmt, str(compiled), compiled
 
@@ -541,3 +546,65 @@ def test_search_similar_bind_processor_rejects_invalid_vector(bad_vec) -> None:
     processor = compiled._bind_processors[embedding_param]
     with pytest.raises(ValueError):
         processor(compiled.params[embedding_param])
+
+
+# --- 9. HNSW filtered-search robustness (M5b Step 6) -------------------------
+
+def _non_select_statements(session) -> list[str]:
+    return [
+        str(call.args[0])
+        for call in session.execute.call_args_list
+        if call.args and not isinstance(call.args[0], Select)
+    ]
+
+
+def test_filtered_search_enables_iterative_scan(monkeypatch) -> None:
+    from app.repositories import video_chunks as repo_module
+
+    monkeypatch.setattr(repo_module, "_HNSW_ITERATIVE_SCAN_SUPPORTED", True)
+    session = MagicMock()
+    session.execute.return_value.all.return_value = []
+    VideoChunkRepository(session).search_similar(
+        DUMMY_QUERY_VECTOR, video_id=uuid.uuid4()
+    )
+    statements = _non_select_statements(session)
+    assert any("hnsw.iterative_scan = relaxed_order" in s for s in statements)
+    assert any("hnsw.max_scan_tuples = 20000" in s for s in statements)
+
+
+def test_unfiltered_search_does_not_touch_hnsw_settings(monkeypatch) -> None:
+    from app.repositories import video_chunks as repo_module
+
+    monkeypatch.setattr(repo_module, "_HNSW_ITERATIVE_SCAN_SUPPORTED", True)
+    session = MagicMock()
+    session.execute.return_value.all.return_value = []
+    VideoChunkRepository(session).search_similar(DUMMY_QUERY_VECTOR)
+    assert _non_select_statements(session) == []
+
+
+def test_missing_iterative_scan_guc_falls_back_without_set_local(monkeypatch) -> None:
+    from app.repositories import video_chunks as repo_module
+
+    monkeypatch.setattr(repo_module, "_HNSW_ITERATIVE_SCAN_SUPPORTED", None)
+    session = MagicMock()
+    session.execute.return_value.scalar.return_value = None
+    session.execute.return_value.all.return_value = []
+    VideoChunkRepository(session).search_similar(
+        DUMMY_QUERY_VECTOR, language="bn"
+    )
+    statements = _non_select_statements(session)
+    assert not any("SET LOCAL" in statement for statement in statements)
+    assert any("current_setting" in statement for statement in statements)
+    assert repo_module._HNSW_ITERATIVE_SCAN_SUPPORTED is False
+
+
+def test_language_and_duration_filters_are_inside_hnsw_subquery() -> None:
+    session = MagicMock()
+    session.execute.return_value.all.return_value = []
+    VideoChunkRepository(session).search_similar(
+        DUMMY_QUERY_VECTOR, language="bn", max_duration_seconds=900
+    )
+    _, sql, _ = _compiled(session)
+    subquery_end = sql.index("AS hnsw_candidates")
+    assert sql.index("transcript_assets.language") < subquery_end
+    assert sql.index("videos.duration_seconds <=") < subquery_end
